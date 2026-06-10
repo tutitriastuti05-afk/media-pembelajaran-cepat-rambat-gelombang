@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelombang Bunyi - Media Pembelajaran</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MQTT.js CDN untuk komunikasi real-time antar-HP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+    <!-- Chart.js CDN untuk Analisis Grafik Praktikum -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- MathJax Configuration & Library for Beautiful LaTeX Formula Rendering -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#1E3A8A', // Biru Tua
+                            lightblue: '#3B82F6', // Biru Terang
+                            yellow: '#F59E0B', // Kuning Aksen
+                            lightyellow: '#FEF08A', // Kuning Muda
+                            dark: '#0F172A' // Gelap modern
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* Custom scrollbar for desktop elements */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 3px;
+        }
+        /* Animation pulse effect for tutorial guide */
+        @keyframes pulse-highlight {
+            0%, 100% { outline: 3px solid transparent; }
+            50% { outline: 4px solid #F59E0B; box-shadow: 0 0 15px #F59E0B; }
+        }
+        .tut-active {
+            animation: pulse-highlight 1.5s infinite;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- DESKTOP NAVBAR (Hidden on Mobile) -->
+    <header class="hidden md:flex bg-brand-blue text-white py-4 px-6 items-center justify-between shadow-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="bg-brand-yellow text-brand-blue p-2 rounded-lg font-black text-lg">
+                <i class="fa-solid fa-wave-square"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-sm uppercase tracking-wider">Cepat Rambat Gelombang Bunyi</h1>
+                <p class="text-[10px] text-blue-200">Aplikasi Media Pembelajaran Interaktif</p>
+            </div>
+        </div>
+        <nav class="flex gap-2">
+            <button id="nav-home" onclick="switchTab('home')" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-brand-lightblue/20 text-white">
+                <i class="fa-solid fa-house text-brand-yellow"></i> Beranda
+            </button>
+            <button id="nav-materi" onclick="switchTab('materi')" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 hover:bg-white/10">
+                <i class="fa-solid fa-book-open text-brand-yellow"></i> Materi
+            </button>
+            <button id="nav-simulasi" onclick="switchTab('simulasi')" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 hover:bg-white/10">
+                <i class="fa-solid fa-sliders text-brand-yellow"></i> Simulasi
+            </button>
+            <button id="nav-sensor" onclick="switchTab('sensor')" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 hover:bg-white/10">
+                <i class="fa-solid fa-microphone text-brand-yellow"></i> Sensor & Jurnal
+            </button>
+            <button id="nav-kuis" onclick="switchTab('kuis')" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 hover:bg-white/10">
+                <i class="fa-solid fa-graduation-cap text-brand-yellow"></i> Kuis Evaluasi
+            </button>
+        </nav>
+    </header>
+
+    <!-- MOBILE TOP BAR (Hidden on Desktop) -->
+    <div class="md:hidden bg-brand-blue text-white py-3 px-4 flex items-center justify-between sticky top-0 z-40 shadow-sm">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-wave-square text-brand-yellow text-base"></i>
+            <span class="font-black text-xs uppercase tracking-wide">Gelombang Bunyi</span>
+        </div>
+        <div class="text-[9px] bg-brand-yellow text-brand-blue font-extrabold px-2.5 py-1 rounded-full shadow-sm">
+            Eksperimen Riil
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-4 md:py-6 pb-24 md:pb-8">
+
+        <!-- TAB: HOME / DASHBOARD -->
+        <div id="tab-home" class="tab-content active space-y-6">
+            <!-- Hero Welcome Card -->
+            <div class="bg-gradient-to-br from-brand-blue via-blue-900 to-slate-900 text-white p-6 rounded-3xl shadow-lg space-y-4 text-center relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 text-[110px] text-white/5 font-black pointer-events-none">
+                    <i class="fa-solid fa-wave-square"></i>
+                </div>
+                
+                <div class="inline-flex bg-brand-yellow text-brand-blue p-3.5 rounded-full text-2xl shadow-md mx-auto animate-bounce">
+                    <i class="fa-solid fa-volume-high"></i>
+                </div>
+                
+                <div class="space-y-1">
+                    <h2 class="text-lg md:text-2xl font-black uppercase tracking-wider leading-tight">Cepat Rambat Gelombang Bunyi</h2>
+                    <p class="text-[10px] md:text-xs text-blue-200 tracking-wide font-medium">Aplikasi Media Pembelajaran Interaktif & Praktikum Digital Terpadu</p>
+                </div>
+
+                <!-- Kelompok Pengembang Badge inside Hero -->
+                <div class="pt-3 border-t border-white/10 flex flex-col items-center gap-1">
+                    <span class="text-[9px] text-blue-300 font-bold uppercase tracking-wider">Dikembangkan Oleh Kelompok:</span>
+                    <div class="flex flex-wrap justify-center gap-2 text-[10px] font-bold text-white mt-1">
+                        <span class="bg-white/10 px-3 py-1 rounded-full border border-white/5 whitespace-nowrap"><i class="fa-solid fa-user-graduate text-brand-yellow mr-1"></i> Tri Astuti</span>
+                        <span class="bg-white/10 px-3 py-1 rounded-full border border-white/5 whitespace-nowrap"><i class="fa-solid fa-user-graduate text-brand-yellow mr-1"></i> Nazla Kamilatunnisa</span>
+                        <span class="bg-white/10 px-3 py-1 rounded-full border border-white/5 whitespace-nowrap"><i class="fa-solid fa-user-graduate text-brand-yellow mr-1"></i> Noval Ramdanih</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Grid Menu Shortcuts -->
+            <div class="space-y-3">
+                <h3 class="font-extrabold text-[10px] text-slate-500 uppercase tracking-widest px-1">Menu Pembelajaran</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Shortcut Card 1: Materi -->
+                    <button onclick="switchTab('materi')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col text-left justify-between h-32 transition hover:border-brand-lightblue active:scale-95 group">
+                        <div class="bg-blue-50 text-brand-lightblue p-2.5 rounded-xl text-xs transition group-hover:bg-brand-blue group-hover:text-white inline-block">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-xs text-brand-blue">Baca Materi</h4>
+                            <p class="text-[9px] text-slate-500 mt-0.5 leading-relaxed">Konsep dasar, teori medium, klasifikasi, dan parameter bunyi.</p>
+                        </div>
+                    </button>
+
+                    <!-- Shortcut Card 2: Simulasi -->
+                    <button onclick="switchTab('simulasi')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col text-left justify-between h-32 transition hover:border-brand-lightblue active:scale-95 group">
+                        <div class="bg-amber-50 text-brand-yellow p-2.5 rounded-xl text-xs transition group-hover:bg-brand-yellow group-hover:text-brand-blue inline-block">
+                            <i class="fa-solid fa-sliders"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-xs text-brand-blue">Simulasi Gelombang</h4>
+                            <p class="text-[9px] text-slate-500 mt-0.5 leading-relaxed">Visualisasi longitudinal dan hantaran nada suara.</p>
+                        </div>
+                    </button>
+
+                    <!-- Shortcut Card 3: Sensor -->
+                    <button onclick="switchTab('sensor')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col text-left justify-between h-32 transition hover:border-brand-lightblue active:scale-95 group">
+                        <div class="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl text-xs transition group-hover:bg-emerald-600 group-hover:text-white inline-block">
+                            <i class="fa-solid fa-microphone"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-xs text-brand-blue">Sensor & Jurnal</h4>
+                            <p class="text-[9px] text-slate-500 mt-0.5 leading-relaxed">Praktikum Mandiri & eksperimen nirkabel Gema-Sync.</p>
+                        </div>
+                    </button>
+
+                    <!-- Shortcut Card 4: Kuis -->
+                    <button onclick="switchTab('kuis')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col text-left justify-between h-32 transition hover:border-brand-lightblue active:scale-95 group">
+                        <div class="bg-rose-50 text-rose-600 p-2.5 rounded-xl text-xs transition group-hover:bg-rose-600 group-hover:text-white inline-block">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-xs text-brand-blue">Kuis Evaluasi</h4>
+                            <p class="text-[9px] text-slate-500 mt-0.5 leading-relaxed">Uji kepintaran fisikamu dengan evaluasi interaktif.</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Call to Action Banner -->
+            <div class="bg-brand-yellow/15 border border-brand-yellow/30 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-sm">
+                <div class="space-y-0.5">
+                    <h4 class="font-extrabold text-[11px] text-brand-blue">Sudah siap memulai praktikummu?</h4>
+                    <p class="text-[9px] text-slate-600 leading-normal">Pelajari teorinya terlebih dahulu, coba simulasinya, lalu lakukan eksperimen riil!</p>
+                </div>
+                <button onclick="switchTab('materi')" class="bg-brand-blue hover:bg-blue-800 text-white font-extrabold px-4 py-2.5 rounded-xl text-[9px] uppercase tracking-wider transition shrink-0 active:scale-95 shadow-md">
+                    Mulai Belajar <i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB: MATERI -->
+        <div id="tab-materi" class="tab-content space-y-6">
+            <div class="bg-gradient-to-r from-brand-blue to-blue-800 text-white p-5 rounded-2xl shadow-sm space-y-1">
+                <div class="text-[10px] bg-brand-yellow text-brand-blue font-black px-2.5 py-0.5 rounded-full inline-block uppercase tracking-wider mb-1">Teori Fisika Lengkap</div>
+                <h2 class="text-lg font-black">Materi: Cepat Rambat Gelombang Bunyi</h2>
+                <p class="text-[11px] text-blue-200 leading-relaxed">Pelajari bagaimana getaran suara merambat sebagai gelombang mekanik longitudinal dan apa saja hukum fisika yang memengaruhi kecepatannya.</p>
+            </div>
+
+            <!-- Section 1: Pengertian Bunyi & Gelombang Longitudinal -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-xs text-brand-blue flex items-center gap-2">
+                    <span class="bg-brand-yellow/20 text-brand-yellow p-1.5 rounded-lg text-xs"><i class="fa-solid fa-wave-square"></i></span>
+                    1. Hakikat Gelombang Bunyi
+                </h3>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Gelombang bunyi merupakan <strong>gelombang mekanik longitudinal</strong>. Disebut gelombang mekanik karena bunyi <strong>memerlukan medium fisik</strong> (zat padat, cair, atau gas) untuk dapat merambat. Artinya, bunyi sama sekali tidak bisa merambat di dalam ruang hampa udara (vakum), seperti di luar angkasa.
+                </p>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Disebut gelombang longitudinal karena arah rambatnya sejajar dengan arah getarnya. Medium yang dilalui bunyi akan mengalami pola <strong>kerapatan (kondensasi)</strong> bertekanan tinggi dan <strong>renggangan (refraksi)</strong> bertekanan rendah secara bergantian.
+                </p>
+            </div>
+
+            <!-- Section 2: Klasifikasi Bunyi Berdasarkan Frekuensi -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-xs text-brand-blue flex items-center gap-2">
+                    <span class="bg-brand-lightblue/10 text-brand-lightblue p-1.5 rounded-lg text-xs"><i class="fa-solid fa-ear-listen"></i></span>
+                    2. Klasifikasi Frekuensi Bunyi
+                </h3>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Berdasarkan batas frekuensi getaran yang dihasilkan, bunyi dikelompokkan menjadi tiga kelompok utama:
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                        <span class="text-[10px] font-bold text-brand-lightblue uppercase">Infrasonik</span>
+                        <p class="text-[11px] font-black text-brand-blue font-mono">&lt; 20 Hz</p>
+                        <p class="text-[9px] text-slate-500 leading-normal">Frekuensi sangat rendah. Hanya bisa didengar hewan tertentu seperti gajah, jangkrik, dan lumba-lumba.</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase">Audiosonik</span>
+                        <p class="text-[11px] font-black text-emerald-700 font-mono">20 Hz - 20.000 Hz</p>
+                        <p class="text-[9px] text-slate-500 leading-normal">Rentang frekuensi normal yang mampu didengar oleh telinga manusia secara sehat.</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                        <span class="text-[10px] font-bold text-rose-500 uppercase">Ultrasonik</span>
+                        <p class="text-[11px] font-black text-rose-700 font-mono">&gt; 20.000 Hz</p>
+                        <p class="text-[9px] text-slate-500 leading-normal">Frekuensi ultra tinggi. Didengar kelelawar, lumba-lumba, dan dipakai untuk USG medis atau radar sonar laut.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Rumus Cepat Rambat Berbagai Medium -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                <h3 class="font-bold text-xs text-brand-blue flex items-center gap-2">
+                    <span class="bg-brand-yellow/20 text-brand-yellow p-1.5 rounded-lg text-xs"><i class="fa-solid fa-vial"></i></span>
+                    3. Rumus Cepat Rambat Bunyi Berdasarkan Medium
+                </h3>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Kecepatan merambatnya gelombang bunyi sangat dipengaruhi oleh kerapatan molekul dan elastisitas medium perantaranya. Bunyi merambat paling cepat pada zat padat dan paling lambat pada zat gas.
+                </p>
+                
+                <div class="space-y-3 pt-1">
+                    <!-- Padat -->
+                    <div class="border-l-4 border-brand-blue pl-3 py-1 space-y-1">
+                        <h4 class="font-bold text-[11px] text-brand-blue">A. Pada Zat Padat</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            Dipengaruhi oleh kekakuan/elastisitas bahan yang disebut Modulus Young ($E$) serta massa jenis zat padat ($\rho$):
+                        </p>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-center text-xs font-semibold text-brand-blue font-mono">
+                            $$v = \sqrt{\frac{E}{\rho}}$$
+                        </div>
+                    </div>
+                    <!-- Cair -->
+                    <div class="border-l-4 border-brand-lightblue pl-3 py-1 space-y-1">
+                        <h4 class="font-bold text-[11px] text-brand-lightblue">B. Pada Zat Cair</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            Dipengaruhi oleh modulus elastisitas volume zat cair yang disebut Modulus Bulk ($B$) serta massa jenis zat cair ($\rho$):
+                        </p>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-center text-xs font-semibold text-brand-blue font-mono">
+                            $$v = \sqrt{\frac{B}{\rho}}$$
+                        </div>
+                    </div>
+                    <!-- Gas -->
+                    <div class="border-l-4 border-brand-yellow pl-3 py-1 space-y-1">
+                        <h4 class="font-bold text-[11px] text-brand-yellow">C. Pada Zat Gas / Udara</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            Dipengaruhi oleh konstanta Laplace ($\gamma$), konstanta gas umum ($R$), suhu mutlak Kelvin ($T$), dan massa molar gas ($M$):
+                        </p>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-center text-xs font-semibold text-brand-blue font-mono">
+                            $$v = \sqrt{\frac{\gamma \cdot R \cdot T}{M}}$$
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-normal">
+                            Untuk udara atmosfer rata-rata pada suhu Celsius ($T$), didekati dengan persamaan empiris yang sangat praktis:
+                        </p>
+                        <div class="bg-blue-50/50 p-2 rounded-lg text-center text-[10px] font-bold text-brand-blue font-mono border border-blue-100">
+                            $$v = 331.5 + 0.6 \cdot T \quad (\text{di mana } T \text{ dalam } ^\circ\text{C})$$
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Tabel Referensi Cepat Rambat Bunyi -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-xs text-brand-blue flex items-center gap-2">
+                    <span class="bg-brand-lightblue/10 text-brand-lightblue p-1.5 rounded-lg text-xs"><i class="fa-solid fa-table-list"></i></span>
+                    4. Tabel Cepat Rambat Bunyi di Berbagai Medium
+                </h3>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Berikut adalah referensi nilai cepat rambat gelombang bunyi pada suhu kamar ($20^\circ\text{C}$):
+                </p>
+                <div class="overflow-x-auto border border-slate-100 rounded-xl mt-2 text-[10px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase">
+                                <th class="p-2.5">Fase Medium</th>
+                                <th class="p-2.5">Bahan Perantara</th>
+                                <th class="p-2.5 text-right">Kecepatan ($v$)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-600">
+                            <tr>
+                                <td class="p-2.5 text-rose-600 font-bold">Gas</td>
+                                <td class="p-2.5">Udara (suhu $0^\circ\text{C}$)</td>
+                                <td class="p-2.5 text-right font-bold font-mono">331 m/s</td>
+                            </tr>
+                            <tr class="bg-slate-50/50">
+                                <td class="p-2.5 text-rose-600 font-bold">Gas</td>
+                                <td class="p-2.5">Udara (suhu $20^\circ\text{C}$)</td>
+                                <td class="p-2.5 text-right font-bold font-mono">343 m/s</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-brand-lightblue font-bold">Cair</td>
+                                <td class="p-2.5">Air Murni</td>
+                                <td class="p-2.5 text-right font-bold font-mono">1.482 m/s</td>
+                            </tr>
+                            <tr class="bg-slate-50/50">
+                                <td class="p-2.5 text-brand-lightblue font-bold">Cair</td>
+                                <td class="p-2.5">Air Laut</td>
+                                <td class="p-2.5 text-right font-bold font-mono">1.522 m/s</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-brand-blue font-bold">Padat</td>
+                                <td class="p-2.5">Tembaga</td>
+                                <td class="p-2.5 text-right font-bold font-mono">3.760 m/s</td>
+                            </tr>
+                            <tr class="bg-slate-50/50">
+                                <td class="p-2.5 text-brand-blue font-bold">Padat</td>
+                                <td class="p-2.5">Besi / Baja</td>
+                                <td class="p-2.5 text-right font-bold font-mono">5.200 m/s</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-brand-blue font-bold">Padat</td>
+                                <td class="p-2.5">Aluminium</td>
+                                <td class="p-2.5 text-right font-bold font-mono">6.420 m/s</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 5: Karakteristik & Fenomena Gelombang Bunyi -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-xs text-brand-blue flex items-center gap-2">
+                    <span class="bg-brand-yellow/20 text-brand-yellow p-1.5 rounded-lg text-xs"><i class="fa-solid fa-podcast"></i></span>
+                    5. Karakteristik & Fenomena Gelombang Bunyi
+                </h3>
+                <div class="space-y-3 text-[11px] text-slate-600 leading-relaxed">
+                    <div>
+                        <strong class="text-brand-blue">A. Pemantulan Bunyi (Refleksi):</strong>
+                        <p class="mt-0.5">Gelombang bunyi akan memantul jika membentur dinding penghalang keras. Fenomena pemantulan dibedakan menjadi:</p>
+                        <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                            <li><strong>Gema:</strong> Bunyi pantul yang terdengar jelas setelah bunyi asli selesai diucapkan (terjadi karena jarak pemantul jauh).</li>
+                            <li><strong>Gaung:</strong> Bunyi pantul yang datang bersamaan dengan bunyi asli sehingga merusak kejelasan bunyi asli (terjadi di ruangan sempit/bioskop tanpa peredam).</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <strong class="text-brand-blue">B. Pembiasan Bunyi (Refraksi):</strong>
+                        <p class="mt-0.5">Pembelokan arah rambat bunyi saat melewati lapisan udara dengan suhu (kerapatan) berbeda. Contoh: Petir di malam hari terdengar jauh lebih menggelegar karena udara di atas dingin sedangkan dekat tanah hangat.</p>
+                    </div>
+                    <div>
+                        <strong class="text-brand-blue">C. Efek Doppler:</strong>
+                        <p class="mt-0.5">Perubahan frekuensi bunyi yang terdengar akibat adanya gerak relatif antara sumber bunyi (misal ambulans) dan pendengar.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Persamaan Utama & Calculator -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100 space-y-4">
+                <h3 class="font-bold text-brand-blue text-xs flex items-center">
+                    <i class="fa-solid fa-calculator text-brand-yellow mr-1.5"></i>
+                    Kalkulator & Rumus Fisika Interaktif
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Left: Rumus selector -->
+                    <div class="space-y-2">
+                        <button onclick="setCalcMode('st')" id="btn-calc-st" class="w-full text-left p-3 rounded-lg border-2 border-brand-blue bg-blue-50/50 flex flex-col justify-between transition">
+                            <span class="text-[10px] font-bold text-brand-blue uppercase">Rumus Dasar</span>
+                            <span class="text-xs font-extrabold text-brand-blue mt-1" id="rumus-dasar-display">$v = \frac{s}{t}$</span>
+                            <span class="text-[9px] text-slate-500 mt-1">Menggunakan Jarak ($s$) dan Waktu ($t$)</span>
+                        </button>
+                        <button onclick="setCalcMode('lf')" id="btn-calc-lf" class="w-full text-left p-3 rounded-lg border border-slate-200 bg-white flex flex-col justify-between transition hover:border-brand-lightblue">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Rumus Frekuensi</span>
+                            <span class="text-xs font-extrabold text-slate-700 mt-1" id="rumus-frekuensi-display">$v = \lambda \cdot f$</span>
+                            <span class="text-[9px] text-slate-500 mt-1">Menggunakan Panjang Gelombang ($\lambda$) & Frekuensi ($f$)</span>
+                        </button>
+                    </div>
+
+                    <!-- Middle: Input Form -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
+                        <div id="calc-inputs" class="space-y-3 text-[11px]">
+                            <!-- Inputs will toggle based on selection -->
+                        </div>
+                        <button onclick="calculatePhysics()" class="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-bold py-2 rounded-lg text-xs transition active:scale-95">
+                            Hitung Cepat Rambat
+                        </button>
+                    </div>
+
+                    <!-- Right: Results Panel -->
+                    <div class="bg-brand-blue text-white p-4 rounded-xl flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <p class="text-[9px] text-blue-200 uppercase tracking-wider font-bold">Hasil Perhitungan ($v$)</p>
+                            <p class="text-2xl font-black text-brand-yellow" id="calc-result">-- <span class="text-xs text-white">m/s</span></p>
+                        </div>
+                        <div class="border-t border-blue-800/80 pt-2 mt-2">
+                            <p class="text-[9px] text-blue-300 uppercase tracking-widest font-bold">Langkah:</p>
+                            <div class="text-[10px] text-blue-100 italic font-mono mt-0.5 leading-relaxed" id="calc-steps">Pilih rumus dan masukkan nilai untuk melihat cara pengerjaan.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TIM PENGEMBANG CARD (New Elegant Addition) -->
+            <div class="bg-gradient-to-br from-white to-slate-50 rounded-2xl p-5 shadow-sm border border-slate-150 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="bg-brand-yellow/15 text-brand-yellow p-3.5 rounded-2xl text-lg"><i class="fa-solid fa-users-gear"></i></span>
+                    <div>
+                        <h4 class="font-extrabold text-xs text-brand-blue uppercase tracking-wider">Mengenal Tim Pengembang</h4>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Media pembelajaran ini dibuat dengan penuh dedikasi oleh kelompok kami:</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2.5 justify-center">
+                    <span class="bg-white border border-slate-200 px-3.5 py-2 rounded-xl text-[10px] font-bold text-slate-700 flex items-center gap-1.5 shadow-xs"><i class="fa-solid fa-user-graduate text-brand-lightblue"></i> Tri Astuti</span>
+                    <span class="bg-white border border-slate-200 px-3.5 py-2 rounded-xl text-[10px] font-bold text-slate-700 flex items-center gap-1.5 shadow-xs"><i class="fa-solid fa-user-graduate text-brand-lightblue"></i> Nazla Kamilatunnisa</span>
+                    <span class="bg-white border border-slate-200 px-3.5 py-2 rounded-xl text-[10px] font-bold text-slate-700 flex items-center gap-1.5 shadow-xs"><i class="fa-solid fa-user-graduate text-brand-lightblue"></i> Noval Ramdanih</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: SIMULASI -->
+        <div id="tab-simulasi" class="tab-content space-y-4">
+            <!-- Peta Jalan Integrasi Simulasi & Sensor -->
+            <div class="bg-brand-blue text-white p-4 rounded-2xl shadow-sm border border-blue-900">
+                <div class="flex items-start gap-3">
+                    <div class="bg-brand-yellow text-brand-blue p-2 rounded-xl text-sm font-black shrink-0 animate-bounce">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-bold text-xs text-brand-yellow">Peta Jalan Eksperimen Terpadu</h4>
+                        <p class="text-[10px] text-blue-100 leading-relaxed">
+                            <strong>Langkah Praktis:</strong> Gunakan 
+                            <span class="text-brand-yellow font-semibold">Sensor (1 HP)</span> untuk mendeteksi suhu ruangan & frekuensi siulanmu. Lalu, masukkan data tersebut ke dalam 
+                            <span class="text-brand-yellow font-semibold">Simulasi</span> di bawah ini untuk memvisualisasikan bagaimana siulanmu membentuk pola gelombang di udara secara nyata!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interaktif Tutorial Wizard -->
+            <div id="tutorial-wizard" class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                <div class="flex items-start gap-2.5">
+                    <span class="bg-brand-yellow text-brand-blue px-2.5 py-1 rounded-full font-black text-xs shrink-0 mt-0.5" id="tut-step-num">1</span>
+                    <div class="space-y-0.5">
+                        <h4 class="font-bold text-xs text-brand-blue" id="tut-title">Panduan Eksperimen Virtual</h4>
+                        <p class="text-[10px] text-slate-600 leading-relaxed" id="tut-desc">Geser Slider Frekuensi di bawah untuk mengubah tinggi nada.</p>
+                    </div>
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto shrink-0 justify-end">
+                    <button onclick="prevTutStep()" id="btn-tut-prev" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[10px] font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40" disabled>Kembali</button>
+                    <button onclick="nextTutStep()" id="btn-tut-next" class="px-3 py-1 rounded-lg bg-brand-blue text-white text-[10px] font-bold hover:bg-brand-blue/90">Lanjut</button>
+                </div>
+            </div>
+
+            <!-- Simulasi Utama Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Controls Card (Left) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-4">
+                    <h3 class="font-extrabold text-xs text-brand-blue border-b pb-2 uppercase tracking-wide">
+                        <i class="fa-solid fa-sliders text-brand-yellow mr-1"></i> Kontrol Simulator
+                    </h3>
+
+                    <!-- Slider 1: Frequency -->
+                    <div class="space-y-1.5" id="tut-ctrl-freq">
+                        <div class="flex justify-between text-[11px] font-semibold">
+                            <span class="text-slate-500">Frekuensi ($f$)</span>
+                            <span class="text-brand-blue font-bold" id="lbl-sim-freq">500 Hz</span>
+                        </div>
+                        <input type="range" id="sim-freq" min="200" max="1000" step="50" value="500" oninput="updateSimulationParams()" class="w-full accent-brand-blue">
+                        <p class="text-[9px] text-slate-400">Menentukan jumlah kerapatan gelombang per detik.</p>
+                    </div>
+
+                    <!-- Slider 2: Wavelength -->
+                    <div class="space-y-1.5" id="tut-ctrl-lambda">
+                        <div class="flex justify-between text-[11px] font-semibold">
+                            <span class="text-slate-500">Panjang Gelombang ($\lambda$)</span>
+                            <span class="text-brand-blue font-bold" id="lbl-sim-lambda">0.68 m</span>
+                        </div>
+                        <input type="range" id="sim-lambda" min="0.30" max="1.50" step="0.05" value="0.68" oninput="updateSimulationParams()" class="w-full accent-brand-blue">
+                        <p class="text-[9px] text-slate-400">Jarak satu siklus kerapatan-renggangan.</p>
+                    </div>
+
+                    <!-- Audio Trigger -->
+                    <div class="pt-2 border-t" id="tut-ctrl-audio">
+                        <button id="btn-audio-toggle" onclick="toggleSimAudio()" class="w-full bg-brand-yellow hover:bg-yellow-500 text-brand-blue font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-volume-high"></i> Bunyikan Frekuensi
+                        </button>
+                        <p class="text-[9px] text-slate-400 text-center mt-1">Dengarkan suara frekuensi gelombang nyata.</p>
+                    </div>
+                </div>
+
+                <!-- Canvas Visualizer Card (Right) -->
+                <div class="md:col-span-2 bg-slate-900 rounded-xl p-4 text-white flex flex-col justify-between space-y-3 shadow-inner" id="tut-ctrl-canvas">
+                    <div class="flex justify-between items-center text-[10px] border-b border-slate-800 pb-2">
+                        <span class="font-bold uppercase tracking-wider text-slate-400">Visualisasi Gelombang Longitudinal (Partikel Udara)</span>
+                        <span class="bg-brand-yellow/20 text-brand-yellow px-2 py-0.5 rounded-full font-bold uppercase tracking-widest text-[8px]" id="lbl-sim-speed">v = 340 m/s</span>
+                    </div>
+
+                    <!-- Canvas Container (Flexible Responsive Height) -->
+                    <div class="relative w-full h-40 bg-slate-950/80 rounded-lg overflow-hidden border border-slate-800">
+                        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                        <!-- Grid lines helper -->
+                        <div class="absolute inset-0 flex justify-between pointer-events-none px-6">
+                            <div class="h-full border-r border-white/5"></div>
+                            <div class="h-full border-r border-white/5"></div>
+                            <div class="h-full border-r border-white/5"></div>
+                            <div class="h-full border-r border-white/5"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between text-[9px] text-slate-400 bg-slate-950/50 p-2.5 rounded-lg gap-2">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-yellow inline-block"></span> Kerapatan (Tekanan Tinggi)</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-600 inline-block"></span> Renggangan (Tekanan Rendah)</span>
+                        <span class="font-mono text-brand-lightblue" id="tut-ctrl-math">Rumus Terpakai: $v = \lambda \cdot f$</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: SENSOR & JURNAL -->
+        <div id="tab-sensor" class="tab-content space-y-4">
+            <!-- Navigasi Sub-Tab Sensor -->
+            <div class="bg-white p-1 rounded-xl shadow-xs border border-slate-100 flex gap-1">
+                <button onclick="switchSensorMode('single')" id="btn-sensor-single" class="flex-1 text-center py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-brand-blue text-white">
+                    <i class="fa-solid fa-mobile-screen"></i> Suhu & Suara (1 HP)
+                </button>
+                <button onclick="switchSensorMode('dual')" id="btn-sensor-dual" class="flex-1 text-center py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-mobile-retro"></i> Gema-Sync (2 HP)
+                </button>
+            </div>
+
+            <!-- SUB-TAB A: SENSOR MANDIRI (1 HP) -->
+            <div id="panel-sensor-single" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Inputs & Calculations (Left) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-4">
+                    <h3 class="font-bold text-xs text-brand-blue flex items-center gap-1.5 border-b pb-2 uppercase tracking-wide">
+                        <i class="fa-solid fa-temperature-empty text-brand-yellow"></i> Parameter Termal
+                    </h3>
+
+                    <!-- Temperature Slider -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-semibold">
+                            <span class="text-slate-500">Suhu Ruangan ($T$)</span>
+                            <span class="text-brand-blue font-bold" id="lbl-temp-val">25 °C</span>
+                        </div>
+                        <input type="range" id="temp-slider" min="0" max="50" step="1" value="25" oninput="updateTemperatureCalculation()" class="w-full accent-brand-blue">
+                        <p class="text-[9px] text-slate-400">Suhu udara berbanding lurus dengan cepat rambat suara.</p>
+                    </div>
+
+                    <!-- Computed Theoretical Speed -->
+                    <div class="bg-blue-50 border border-blue-100 p-3.5 rounded-xl space-y-1">
+                        <span class="text-[9px] text-brand-blue font-bold uppercase tracking-wider">v Teoretis Ideal</span>
+                        <div class="text-xl font-black text-brand-blue" id="val-theor-speed">346.50 <span class="text-xs font-bold">m/s</span></div>
+                        <p class="text-[8px] text-slate-500 leading-relaxed font-mono">v = 331.5 + (0.6 * 25)</p>
+                    </div>
+
+                    <!-- Microphone Activation -->
+                    <div class="pt-2 border-t">
+                        <button id="btn-mic-toggle" onclick="toggleMicrophone()" class="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-microphone-lines"></i> Aktifkan Sensor Suara
+                        </button>
+                        <p class="text-[9px] text-slate-400 text-center mt-1">Gunakan siulan nyaring untuk memetakan frekuensi.</p>
+                    </div>
+                </div>
+
+                <!-- Audio Analyzer Canvas (Right) -->
+                <div class="md:col-span-2 bg-slate-900 rounded-xl p-4 text-white flex flex-col justify-between space-y-3 shadow-inner">
+                    <div class="flex justify-between items-center text-[10px] border-b border-slate-800 pb-2">
+                        <span class="font-bold uppercase tracking-wider text-slate-400">Spektrogram Analisis Frekuensi Mikrofon</span>
+                        <span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest text-[8px]" id="lbl-mic-status">Sensor Nonaktif</span>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div class="relative w-full h-40 bg-slate-950/80 rounded-lg overflow-hidden border border-slate-800">
+                        <canvas id="sensorCanvas" class="w-full h-full block"></canvas>
+                        <!-- Locked dominant freq marker -->
+                        <div class="absolute top-2 right-2 bg-brand-blue/80 border border-blue-700 px-3 py-1 rounded-md text-right">
+                            <p class="text-[8px] text-blue-300 uppercase font-black">Frekuensi Dominan</p>
+                            <p class="text-lg font-black text-brand-yellow font-mono" id="lbl-dominant-freq">-- <span class="text-xs text-white">Hz</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between text-[9px] text-slate-400 bg-slate-950/50 p-2.5 rounded-lg gap-2">
+                        <span>Puncak grafik biru mewakili tinggi rendahnya gelombang suara yang masuk.</span>
+                        <span class="font-mono text-brand-yellow animate-pulse" id="lbl-calc-lambda">Est. Panjang Gelombang: --</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB B: GEMA-SYNC (2 HP - WIRELESS EXPT) -->
+            <div id="panel-sensor-dual" class="hidden space-y-4">
+                <!-- Top Status Header -->
+                <div class="bg-gradient-to-r from-slate-900 to-slate-950 text-white p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-brand-yellow text-brand-blue px-3 py-1.5 rounded-xl font-bold text-sm" id="lbl-sync-status">OFF</span>
+                        <div>
+                            <h4 class="font-extrabold text-xs">Eksperimen Gema-Sync (2 HP nirkabel)</h4>
+                            <p class="text-[9px] text-slate-400" id="lbl-sync-network">Sambungkan kedua HP ke server nirkabel untuk mulai praktikum.</p>
+                        </div>
+                    </div>
+                    <!-- Connection inputs -->
+                    <div class="flex gap-1.5 w-full sm:w-auto text-[10px]">
+                        <input type="text" id="sync-room-id" placeholder="Kode Ruang (Contoh: FISIKA)" class="flex-1 sm:w-36 bg-slate-800 border border-slate-700 px-2 py-1.5 rounded-lg font-bold text-white uppercase text-center focus:outline-none focus:border-brand-lightblue">
+                        <button onclick="toggleSyncConnection()" id="btn-sync-connect" class="bg-brand-lightblue hover:bg-blue-600 text-white font-extrabold px-3 py-1.5 rounded-lg transition active:scale-95">
+                            Hubungkan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dual HP Configuration Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Column 1: Device Role -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3 text-[11px]">
+                        <h4 class="font-bold text-brand-blue uppercase border-b pb-1.5 text-[10px] tracking-wide">
+                            <i class="fa-solid fa-network-wired text-brand-yellow mr-1"></i> Langkah 1: Peran Ponsel
+                        </h4>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-role-1" onclick="setSyncRole(1)" class="py-2 rounded-lg font-bold transition border border-brand-blue bg-blue-50 text-brand-blue">
+                                HP 1 (START)
+                            </button>
+                            <button id="btn-role-2" onclick="setSyncRole(2)" class="py-2 rounded-lg font-bold transition border border-slate-200 bg-white text-slate-500 hover:bg-slate-50">
+                                HP 2 (FINISH)
+                            </button>
+                        </div>
+                        <p class="text-[9px] text-slate-400 leading-relaxed">
+                            <strong>HP 1</strong> bertugas mencatat ketukan awal (START). <strong>HP 2</strong> diletakkan pada jarak tertentu dan bertugas menangkap gema (FINISH).
+                        </p>
+                    </div>
+
+                    <!-- Column 2: Distance & Calibration -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3 text-[11px]">
+                        <h4 class="font-bold text-brand-blue uppercase border-b pb-1.5 text-[10px] tracking-wide">
+                            <i class="fa-solid fa-ruler-horizontal text-brand-yellow mr-1"></i> Langkah 2: Jarak & Kalibrasi
+                        </h4>
+                        <div class="space-y-1">
+                            <div class="flex justify-between font-bold text-[10px]">
+                                <span class="text-slate-500">Jarak Pisah ($d$)</span>
+                                <span class="text-brand-blue" id="lbl-sync-dist">5.00 meter</span>
+                            </div>
+                            <input type="range" id="sync-dist-slider" min="1.00" max="20.00" step="0.50" value="5.00" oninput="updateSyncDistance()" class="w-full accent-brand-blue">
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 pt-1">
+                            <button id="btn-sync-calibrate" onclick="startSyncCalibration()" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition text-[10px] text-center active:scale-95 disabled:opacity-50" disabled>
+                                Kalibrasi (0m)
+                            </button>
+                            <div class="bg-slate-100 py-2 rounded-lg text-center font-bold text-slate-600 flex flex-col justify-center text-[9px]">
+                                <span class="text-[8px] text-slate-400">Latensi Alat</span>
+                                <span id="lbl-sync-latency">-- ms</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Trigger & Test -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3 text-[11px] flex flex-col justify-between">
+                        <h4 class="font-bold text-brand-blue uppercase border-b pb-1.5 text-[10px] tracking-wide">
+                            <i class="fa-solid fa-play text-brand-yellow mr-1"></i> Langkah 3: Pengujian
+                        </h4>
+                        <button id="btn-sync-trigger" onclick="startSyncMeasurement()" class="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-extrabold py-3 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50" disabled>
+                            <i class="fa-solid fa-stopwatch"></i> Mulai Pengukuran
+                        </button>
+                        <div class="bg-blue-950/90 p-2.5 rounded-lg text-center space-y-0.5 border border-blue-900">
+                            <p class="text-[8px] text-blue-300 uppercase font-black" id="lbl-exp-title">Hasil Kecepatan Suara</p>
+                            <p class="text-xl font-black text-brand-yellow font-mono" id="sync-exp-speed">-- <span class="text-xs text-white">m/s</span></p>
+                            <div class="text-[8px] text-blue-200 italic" id="sync-exp-time">Waktu Tempuh: -- ms</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION C: JURNAL PRAKTIKUM & ANALISIS GRAFIK -->
+            <div class="bg-white rounded-xl p-4 md:p-5 shadow-sm border border-slate-100 space-y-4">
+                <div class="border-b pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                        <h3 class="font-bold text-brand-blue text-xs flex items-center">
+                            <i class="fa-solid fa-square-poll-horizontal text-brand-yellow mr-1.5"></i>
+                            Jurnal Praktikum & Analisis Grafik Bunyi
+                        </h3>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Analisis hasil pengujian cepat rambat bunyi dari eksperimen mandiri maupun 2 HP.</p>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="logCurrentExperimentData()" class="flex-1 sm:flex-initial bg-brand-yellow hover:bg-yellow-500 text-brand-blue font-bold px-3 py-2 rounded-lg text-[10px] transition flex items-center justify-center gap-1 active:scale-95">
+                            <i class="fa-solid fa-download"></i> Simpan Data Uji Aktif
+                        </button>
+                        <button onclick="clearExperimentLogs()" class="flex-1 sm:flex-initial bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3 py-2 rounded-lg text-[10px] transition flex items-center justify-center gap-1 active:scale-95">
+                            <i class="fa-solid fa-trash-can"></i> Kosongkan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- NEW FEATURE: SMART PREDICTOR PANEL -->
+                <div class="bg-gradient-to-r from-amber-50 to-amber-100/60 p-4 rounded-xl border border-amber-200 space-y-3 shadow-xs">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-extrabold text-xs text-brand-blue uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i>
+                            Prediktor Cerdas Masa Depan (AI & Physics Forecast)
+                        </h4>
+                        <span class="text-[9px] bg-brand-blue text-white font-black px-2 py-0.5 rounded-md uppercase">Prediksi Instan</span>
+                    </div>
+                    <p class="text-[10px] text-slate-600 leading-relaxed">
+                        Atur parameter simulasi masa depan di bawah ini. Sistem akan memproyeksikan kecepatan, waktu rambat secara instan, serta memetakan <strong>titik bintang masa depan</strong> di grafik Anda!
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                        <!-- Predictor Temperature Input -->
+                        <div class="space-y-1 text-[11px]">
+                            <div class="flex justify-between font-bold text-[10px]">
+                                <span class="text-slate-500">Suhu Prediksi ($T$)</span>
+                                <span class="text-brand-blue font-black" id="lbl-pred-temp">30 °C</span>
+                            </div>
+                            <input type="range" id="pred-temp-slider" min="-10" max="60" step="1" value="30" oninput="calculateInstantPrediction()" class="w-full accent-amber-500">
+                        </div>
+
+                        <!-- Predictor Distance Input -->
+                        <div class="space-y-1 text-[11px]">
+                            <div class="flex justify-between font-bold text-[10px]">
+                                <span class="text-slate-500">Jarak Prediksi ($s$)</span>
+                                <span class="text-brand-blue font-black" id="lbl-pred-dist">15.0 meter</span>
+                            </div>
+                            <input type="range" id="pred-dist-slider" min="1.0" max="50.0" step="0.5" value="15.0" oninput="calculateInstantPrediction()" class="w-full accent-amber-500">
+                        </div>
+
+                        <!-- Prediction Live Results -->
+                        <div class="bg-white/80 border border-amber-200/80 p-2.5 rounded-lg flex flex-col justify-between text-[10px] relative overflow-hidden">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-slate-400 font-bold uppercase text-[8px]">Kecepatan Prediksi ($v$)</p>
+                                    <p class="text-base font-black text-brand-blue leading-tight" id="lbl-pred-speed">349.50 m/s</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-slate-400 font-bold uppercase text-[8px]">Est. Waktu Tiba ($t$)</p>
+                                    <p class="text-base font-black text-amber-600 leading-tight" id="lbl-pred-time">42.9 ms</p>
+                                </div>
+                            </div>
+                            <div class="mt-2 border-t border-slate-100 pt-1.5 flex justify-between items-center text-[9px] text-slate-500">
+                                <span class="text-[9px]">Garis Tren: <strong id="lbl-reg-formula" class="font-mono text-brand-blue text-[10px]">$v = 331.5 + 0.6 \cdot T$</strong></span>
+                                <button onclick="savePredictionToLog()" class="bg-brand-blue hover:bg-blue-800 text-white font-extrabold px-2 py-0.5 rounded text-[8px] transition active:scale-95">
+                                    Simpan Prediksi
+                                </button>
+                            </div>
+                            <!-- Background Icon decoration -->
+                            <i class="fa-solid fa-chart-line absolute -bottom-2 -right-2 text-3xl text-amber-500/10 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart & Manual Entry Form Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- Data Input Form for Manual Entry -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-3">
+                        <h4 class="font-bold text-[11px] text-brand-blue uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Tambah Data Manual
+                        </h4>
+                        <div class="grid grid-cols-2 gap-2.5 text-[10px]">
+                            <div>
+                                <label class="block text-slate-500 mb-0.5 font-semibold">Jarak (m)</label>
+                                <input type="number" id="manual-dist" value="5.0" step="0.1" class="w-full bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-dark focus:outline-none focus:border-brand-blue">
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-0.5 font-semibold">Waktu (ms)</label>
+                                <input type="number" id="manual-time" value="14.5" step="0.1" class="w-full bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-dark focus:outline-none focus:border-brand-blue">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-slate-500 mb-0.5 font-semibold">Suhu Udara (°C)</label>
+                                <input type="number" id="manual-temp" value="25" step="1" class="w-full bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-dark focus:outline-none focus:border-brand-blue">
+                            </div>
+                        </div>
+                        <button onclick="addManualLog()" class="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-bold py-2.5 rounded-lg text-[10px] transition active:scale-95">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambahkan ke Tabel
+                        </button>
+                    </div>
+
+                    <!-- Line Chart Canvas -->
+                    <div class="lg:col-span-2 border border-slate-150 rounded-xl p-3 bg-white flex flex-col justify-between">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Grafik Cepat Rambat: Eksperimen, Teoretis & Prediksi</span>
+                            <span class="text-[9px] bg-brand-lightblue/10 text-brand-lightblue px-2 py-0.5 rounded-full font-bold">m/s</span>
+                        </div>
+                        <div class="h-44 relative w-full">
+                            <canvas id="analysisChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Data Table (Responsive Layout) -->
+                <div class="overflow-x-auto border border-slate-150 rounded-xl">
+                    <table class="w-full text-left border-collapse text-[10px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-150 text-slate-500 uppercase font-bold tracking-wider">
+                                <th class="p-3 text-center">No</th>
+                                <th class="p-3">Jarak ($s$)</th>
+                                <th class="p-3">Waktu ($t$)</th>
+                                <th class="p-3 font-semibold text-brand-blue">v Eksperimen</th>
+                                <th class="p-3">Suhu ($T$)</th>
+                                <th class="p-3 font-semibold text-amber-700">v Teoretis</th>
+                                <th class="p-3 text-center">Galat (%)</th>
+                                <th class="p-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-log-body" class="divide-y divide-slate-100 font-medium">
+                            <!-- Rows generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: KUIS -->
+        <div id="tab-kuis" class="tab-content space-y-4">
+            <!-- Screen 1: Welcome/Ready Screen -->
+            <div id="quiz-intro" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center space-y-4">
+                <span class="bg-brand-yellow text-brand-blue p-4 rounded-2xl text-xl font-black inline-block shadow-xs animate-bounce">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </span>
+                <div class="space-y-1">
+                    <h2 class="text-lg font-black text-brand-blue">Uji Pemahaman Cepat Rambat Gelombang Bunyi</h2>
+                    <p class="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">Selesaikan kuis pilihan ganda yang dirancang untuk menguji pemahaman fisikamu terkait gelombang bunyi dan cepat rambatnya.</p>
+                </div>
+                <div class="border-y border-dashed border-slate-200 py-3 max-w-sm mx-auto flex justify-around text-center text-xs">
+                    <div>
+                        <p class="text-slate-400 font-semibold text-[9px] uppercase">Jumlah Soal</p>
+                        <p class="font-extrabold text-brand-blue text-sm">5 Soal</p>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 font-semibold text-[9px] uppercase">Batas Nilai</p>
+                        <p class="font-extrabold text-brand-blue text-sm">70 / 100</p>
+                    </div>
+                </div>
+                <button onclick="startQuiz()" class="bg-brand-yellow hover:bg-yellow-500 text-brand-blue font-extrabold px-6 py-3 rounded-xl text-xs shadow-md active:scale-95 transition">
+                    Mulai Kuis Sekarang
+                </button>
+            </div>
+
+            <!-- Screen 2: Active Quiz Window -->
+            <div id="quiz-playground" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                <!-- Header Status -->
+                <div class="flex justify-between items-center border-b pb-3 text-xs">
+                    <span class="font-bold text-slate-400 uppercase tracking-widest text-[9px]" id="lbl-quiz-step">Soal 1 Dari 5</span>
+                    <span class="bg-brand-blue text-white px-3 py-1 rounded-full text-[10px] font-bold" id="lbl-quiz-score">Skor: 0</span>
+                </div>
+
+                <!-- Question Text -->
+                <p class="text-sm font-bold text-slate-800 leading-relaxed" id="quiz-question">Pertanyaan kuis akan dimuat di sini.</p>
+
+                <!-- Options List (Vertical stacked buttons) -->
+                <div class="space-y-2" id="quiz-options">
+                    <!-- Dynamic buttons -->
+                </div>
+
+                <!-- Explanation Panel (Hidden initially) -->
+                <div id="quiz-explanation-box" class="hidden p-3.5 rounded-xl border text-[11px] leading-relaxed">
+                    <!-- Rich feedback -->
+                </div>
+
+                <!-- Bottom Action Controls -->
+                <div class="flex justify-between items-center pt-2">
+                    <div></div>
+                    <button id="btn-quiz-next" onclick="nextQuizStep()" class="bg-brand-blue hover:bg-brand-blue/90 text-white font-extrabold px-4 py-2 rounded-lg text-xs transition active:scale-95 disabled:opacity-40" disabled>
+                        Soal Berikutnya <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Screen 3: Score Summary & Retry Window -->
+            <div id="quiz-result" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center space-y-4">
+                <span class="bg-brand-yellow text-brand-blue p-5 rounded-2xl text-2xl font-black inline-block shadow-md" id="result-icon">
+                    <i class="fa-solid fa-award"></i>
+                </span>
+                <div class="space-y-1">
+                    <h2 class="text-xl font-black text-brand-blue" id="result-greeting">Luar Biasa! Kamu Lulus</h2>
+                    <p class="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed" id="result-message">Selamat, kamu menguasai materi cepat rambat gelombang bunyi dengan sangat baik.</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl max-w-xs mx-auto border border-slate-100 space-y-1 shadow-inner">
+                    <p class="text-[9px] text-slate-400 font-extrabold uppercase">Skor Evaluasimu</p>
+                    <p class="text-4xl font-black text-brand-blue font-mono" id="result-score">80<span class="text-xs text-slate-400 font-normal">/100</span></p>
+                </div>
+                <button onclick="restartQuiz()" class="bg-brand-blue hover:bg-brand-blue/90 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition active:scale-95 shadow-sm inline-block">
+                    Ulangi Kuis
+                </button>
+            </div>
+        </div>
+
+        <!-- NEW APP GENERAL FOOTER WITH CO-DEVELOPER CREDS -->
+        <footer class="bg-white border-t border-slate-150 mt-8 py-5 rounded-xl text-center space-y-2 p-4 shadow-sm">
+            <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Tim Pengembang Media Interaktif</p>
+            <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-1 text-xs font-bold text-brand-blue">
+                <span class="flex items-center gap-1"><i class="fa-solid fa-graduation-cap text-brand-yellow text-[10px]"></i> Tri Astuti</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-graduation-cap text-brand-yellow text-[10px]"></i> Nazla Kamilatunnisa</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-graduation-cap text-brand-yellow text-[10px]"></i> Noval Ramdanih</span>
+            </div>
+            <p class="text-[9px] text-slate-400 font-medium">© 2026 Tugas Media Pembelajaran Fisika — Cepat Rambat Gelombang Bunyi</p>
+        </footer>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION (Hidden on Desktop) -->
+    <nav class="md:hidden bg-white border-t border-slate-200 py-2 px-1 flex justify-around items-center fixed bottom-0 left-0 right-0 z-40 shadow-lg">
+        <button id="mob-home" onclick="switchTab('home')" class="mobile-nav-btn text-brand-blue flex flex-col items-center gap-0.5 justify-center flex-1 transition active:scale-90">
+            <i class="fa-solid fa-house text-base"></i>
+            <span class="text-[8px] font-black uppercase">Beranda</span>
+        </button>
+        <button id="mob-materi" onclick="switchTab('materi')" class="mobile-nav-btn text-slate-400 flex flex-col items-center gap-0.5 justify-center flex-1 transition active:scale-90">
+            <i class="fa-solid fa-book-open text-base"></i>
+            <span class="text-[8px] font-black uppercase">Materi</span>
+        </button>
+        <button id="mob-simulasi" onclick="switchTab('simulasi')" class="mobile-nav-btn text-slate-400 flex flex-col items-center gap-0.5 justify-center flex-1 transition active:scale-90">
+            <i class="fa-solid fa-sliders text-base"></i>
+            <span class="text-[8px] font-black uppercase">Simulasi</span>
+        </button>
+        <button id="mob-sensor" onclick="switchTab('sensor')" class="mobile-nav-btn text-slate-400 flex flex-col items-center gap-0.5 justify-center flex-1 transition active:scale-90">
+            <i class="fa-solid fa-microphone text-base"></i>
+            <span class="text-[8px] font-black uppercase">Sensor</span>
+        </button>
+        <button id="mob-kuis" onclick="switchTab('kuis')" class="mobile-nav-btn text-slate-400 flex flex-col items-center gap-0.5 justify-center flex-1 transition active:scale-90">
+            <i class="fa-solid fa-graduation-cap text-base"></i>
+            <span class="text-[8px] font-black uppercase">Kuis</span>
+        </button>
+    </nav>
+
+    <!-- CUSTOM APP ALERT MODAL (Replaces intrusive window.alert) -->
+    <div id="custom-alert-box" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 transition duration-300">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 border border-slate-100 shadow-xl text-center space-y-4 animate-scaleUp">
+            <span class="bg-blue-100 text-brand-blue p-3.5 rounded-full inline-block text-base">
+                <i class="fa-solid fa-circle-info"></i>
+            </span>
+            <p id="custom-alert-msg" class="text-[11px] text-slate-600 font-bold leading-relaxed">Pesan peringatan sistem akan diletakkan di sini.</p>
+            <button onclick="closeCustomAlert()" class="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-extrabold py-2.5 rounded-lg text-[10px] transition active:scale-95">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- JS CODE CONTROLLING ALL TABS & LOGICS -->
+    <script>
+        let currentTab = 'home';
+        let currentSensorMode = 'single'; // 'single' (1 HP) or 'dual' (2 HP)
+
+        // Custom function to trigger MathJax reprocessing of newly created math nodes
+        function triggerMathRenderer() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        // Custom Modal Alert Box Logic
+        function showCustomAlert(msg) {
+            document.getElementById('custom-alert-msg').textContent = msg;
+            document.getElementById('custom-alert-box').classList.remove('hidden');
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('custom-alert-box').classList.add('hidden');
+        }
+
+        function switchTab(tabId) {
+            // Deactivate sound if running
+            stopAudio();
+            // Stop sensor if active
+            stopSensor();
+            // Stop dual microphone monitor if active
+            stopDualMicMonitor();
+            
+            // Switch tab view
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            // Update Active Desktop Navbar State
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-lightblue/20', 'bg-brand-lightblue/30', 'text-white');
+                btn.classList.add('hover:bg-white/10');
+            });
+            
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('hover:bg-white/10');
+                activeBtn.classList.add('bg-brand-lightblue/20', 'bg-brand-lightblue/30', 'text-white');
+            }
+
+            // Update Active Mobile Bottom Navbar State
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.classList.replace('text-brand-blue', 'text-slate-400');
+            });
+            const activeMobBtn = document.getElementById(`mob-${tabId}`);
+            if (activeMobBtn) {
+                activeMobBtn.classList.replace('text-slate-400', 'text-brand-blue');
+            }
+            
+            currentTab = tabId;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Re-render canvases and LaTeX if active
+            if (tabId === 'simulasi') {
+                setTimeout(() => {
+                    initSimulations();
+                    showTutStep(1); // Mulai panduan langkah 1 otomatis saat tab dibuka
+                }, 50);
+            } else if (tabId === 'sensor') {
+                setTimeout(initSensorCanvases, 50);
+                setTimeout(renderLogTable, 60);
+                setTimeout(initAnalysisChart, 80);
+                setTimeout(calculateInstantPrediction, 100);
+                // Maintain current sub-tab within sensor tab
+                switchSensorMode(currentSensorMode);
+            }
+            
+            setTimeout(triggerMathRenderer, 150);
+        }
+
+        // --- SUB-TAB SENSOR SWITCHING ---
+        function switchSensorMode(mode) {
+            currentSensorMode = mode;
+            stopSensor();
+            stopDualMicMonitor();
+            
+            const btnSingle = document.getElementById('btn-sensor-single');
+            const btnDual = document.getElementById('btn-sensor-dual');
+            const panelSingle = document.getElementById('panel-sensor-single');
+            const panelDual = document.getElementById('panel-sensor-dual');
+            
+            if (mode === 'single') {
+                btnSingle.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-brand-blue text-white";
+                btnDual.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition flex items-center justify-center gap-1.5";
+                panelSingle.classList.remove('hidden');
+                panelDual.classList.add('hidden');
+                initSensorCanvases();
+            } else {
+                btnDual.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-brand-blue text-white";
+                btnSingle.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-50 transition flex items-center justify-center gap-1.5";
+                panelDual.classList.remove('hidden');
+                panelSingle.classList.add('hidden');
+            }
+            setTimeout(triggerMathRenderer, 100);
+        }
+
+        // --- PHYSICS CALCULATOR ---
+        let calcMode = 'st'; // 'st' or 'lf'
+
+        function setCalcMode(mode) {
+            calcMode = mode;
+            const btnSt = document.getElementById('btn-calc-st');
+            const btnLf = document.getElementById('btn-calc-lf');
+            
+            if (mode === 'st') {
+                btnSt.className = "w-full text-left p-3 rounded-lg border-2 border-brand-blue bg-blue-50/50 flex flex-col justify-between transition";
+                btnLf.className = "w-full text-left p-3 rounded-lg border border-slate-200 bg-white flex flex-col justify-between transition hover:border-brand-lightblue";
+            } else {
+                btnLf.className = "w-full text-left p-3 rounded-lg border-2 border-brand-blue bg-blue-50/50 flex flex-col justify-between transition";
+                btnSt.className = "w-full text-left p-3 rounded-lg border border-slate-200 bg-white flex flex-col justify-between transition hover:border-brand-lightblue";
+            }
+            renderCalcInputs();
+        }
+
+        function renderCalcInputs() {
+            const container = document.getElementById('calc-inputs');
+            if (calcMode === 'st') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-slate-500 mb-1 font-semibold">Jarak Tempuh ($s$) dalam Meter</label>
+                        <input type="number" id="calc-s" value="340" step="10" class="w-full bg-white border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:border-brand-blue">
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 mb-1 font-semibold">Selang Waktu ($t$) dalam Detik</label>
+                        <input type="number" id="calc-t" value="1.0" step="0.1" class="w-full bg-white border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:border-brand-blue">
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-slate-500 mb-1 font-semibold">Panjang Gelombang ($\lambda$) dalam Meter</label>
+                        <input type="number" id="calc-l" value="0.68" step="0.01" class="w-full bg-white border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:border-brand-blue">
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 mb-1 font-semibold">Frekuensi Gelombang ($f$) dalam Hz</label>
+                        <input type="number" id="calc-f" value="500" step="10" class="w-full bg-white border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:border-brand-blue">
+                    </div>
+                `;
+            }
+            setTimeout(triggerMathRenderer, 50);
+        }
+
+        function calculatePhysics() {
+            let speed = 0;
+            let explanation = '';
+            
+            if (calcMode === 'st') {
+                const s = parseFloat(document.getElementById('calc-s').value) || 0;
+                const t = parseFloat(document.getElementById('calc-t').value) || 0;
+                if (t === 0) {
+                    showCustomAlert("Waktu (t) tidak boleh bernilai nol!");
+                    return;
+                }
+                speed = s / t;
+                explanation = `$v = \\frac{s}{t}$ <br> $= \\frac{${s}\\text{ m}}{${t}\\text{ s}}$ <br> $= ${speed.toFixed(2)}\\text{ m/s}$`;
+            } else {
+                const lambda = parseFloat(document.getElementById('calc-l').value) || 0;
+                const freq = parseFloat(document.getElementById('calc-f').value) || 0;
+                speed = lambda * freq;
+                explanation = `$v = \\lambda \\cdot f$ <br> $= ${lambda}\\text{ m} \\cdot ${freq}\\text{ Hz}$ <br> $= ${speed.toFixed(2)}\\text{ m/s}$`;
+            }
+            
+            document.getElementById('calc-result').innerHTML = `${speed.toFixed(2)} <span class="text-xs text-white">m/s</span>`;
+            document.getElementById('calc-steps').innerHTML = explanation;
+            
+            setTimeout(triggerMathRenderer, 50);
+        }
+
+        let experimentLogs = [
+            { id: 1, s: 5.0, t: 14.5, v_eksp: 344.8, temp: 25, v_teor: 346.5, error: 0.49 },
+            { id: 2, s: 10.0, t: 29.1, v_eksp: 343.6, temp: 25, v_teor: 346.5, error: 0.84 }
+        ];
+        let analysisChartInstance = null;
+
+        // Predictive state parameters
+        let activePredictSpeed = 349.50; 
+        let activePredictTime = 42.9;
+        let activePredictTemp = 30;
+        let activePredictDist = 15.0;
+
+        // Regression model parameters from empirical data
+        let regressionLineEnabled = false;
+        let regressionM = 0; // slope
+        let regressionC = 0; // intercept
+
+        // --- EMPIRICAL LINEAR REGRESSION CALCULATOR (AI Model) ---
+        function calculateEmpiricalRegression() {
+            const logsWithTemp = experimentLogs.filter(log => log.temp !== undefined && log.v_eksp !== undefined);
+            
+            if (logsWithTemp.length < 2) {
+                regressionLineEnabled = false;
+                document.getElementById('lbl-reg-formula').textContent = "$v = 331.5 + 0.6 \\cdot T$ (Teori)";
+                setTimeout(triggerMathRenderer, 50);
+                return;
+            }
+
+            let sumX = 0;
+            let sumY = 0;
+            let sumXY = 0;
+            let sumXX = 0;
+            const N = logsWithTemp.length;
+
+            logsWithTemp.forEach(log => {
+                const x = log.temp;
+                const y = log.v_eksp;
+                sumX += x;
+                sumY += y;
+                sumXY += (x * y);
+                sumXX += (x * x);
+            });
+
+            const denominator = (N * sumXX) - (sumX * sumX);
+            if (denominator === 0) {
+                regressionLineEnabled = false;
+                document.getElementById('lbl-reg-formula').textContent = "$v = 331.5 + 0.6 \\cdot T$ (Teori)";
+                setTimeout(triggerMathRenderer, 50);
+                return;
+            }
+
+            regressionM = ((N * sumXY) - (sumX * sumY)) / denominator;
+            regressionC = (sumY - (regressionM * sumX)) / N;
+            regressionLineEnabled = true;
+
+            // Display custom empirical formula based on student's practical results
+            const sign = regressionC >= 0 ? "+" : "-";
+            document.getElementById('lbl-reg-formula').textContent = `$v = ${regressionM.toFixed(2)} \\cdot T ${sign} ${Math.abs(regressionC).toFixed(1)}$ (Model Regresi)`;
+            setTimeout(triggerMathRenderer, 50);
+        }
+
+        // --- INSTANT PREDICTOR LOGIC ---
+        function calculateInstantPrediction() {
+            activePredictTemp = parseFloat(document.getElementById('pred-temp-slider').value);
+            activePredictDist = parseFloat(document.getElementById('pred-dist-slider').value);
+
+            document.getElementById('lbl-pred-temp').textContent = `${activePredictTemp} °C`;
+            document.getElementById('lbl-pred-dist').textContent = `${activePredictDist.toFixed(1)} m`;
+
+            // Calculate empirical regression first
+            calculateEmpiricalRegression();
+
+            // Predict Speed (Empirical if data exists, otherwise fallback to standard Physics theory)
+            if (regressionLineEnabled) {
+                activePredictSpeed = (regressionM * activePredictTemp) + regressionC;
+            } else {
+                activePredictSpeed = 331.5 + (0.6 * activePredictTemp);
+            }
+
+            // Predict Travel Time (t = s / v) in milliseconds
+            activePredictTime = (activePredictDist / activePredictSpeed) * 1000;
+
+            // Render output
+            document.getElementById('lbl-pred-speed').textContent = `${activePredictSpeed.toFixed(2)} m/s`;
+            document.getElementById('lbl-pred-time').textContent = `${activePredictTime.toFixed(1)} ms`;
+
+            // Instantly refresh the chart to plot the star prediction point
+            initAnalysisChart();
+        }
+
+        function savePredictionToLog() {
+            const error = 0.00; // Simulated pure model calculation has zero error vs its own theoretical system
+            const v_teor = 331.5 + (0.6 * activePredictTemp);
+
+            const newLog = {
+                id: Date.now(),
+                s: activePredictDist,
+                t: activePredictTime,
+                v_eksp: activePredictSpeed,
+                temp: activePredictTemp,
+                v_teor: v_teor,
+                error: Math.abs((v_teor - activePredictSpeed)/v_teor * 100)
+            };
+
+            experimentLogs.push(newLog);
+            renderLogTable();
+            calculateInstantPrediction(); // Updates chart and calculates regression
+            showCustomAlert("Skenario prediksi berhasil disimpan ke tabel sebagai data uji!");
+        }
+
+        function initAnalysisChart() {
+            const ctx = document.getElementById('analysisChart');
+            if (!ctx) return;
+
+            const trials = experimentLogs.map((log, index) => `Uji ${index + 1}`);
+            const vEkspData = experimentLogs.map(log => log.v_eksp);
+            const vTeorData = experimentLogs.map(log => log.v_teor);
+
+            // Add the dynamic star prediction point at the end of the chart for comparison
+            trials.push("Skenario Prediksi 🔮");
+            vEkspData.push(activePredictSpeed);
+            vTeorData.push(331.5 + (0.6 * activePredictTemp));
+
+            if (analysisChartInstance) {
+                analysisChartInstance.destroy();
+            }
+
+            analysisChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trials,
+                    datasets: [
+                        {
+                            label: 'v Eksperimen (m/s)',
+                            data: vEkspData,
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                            borderWidth: 2,
+                            tension: 0.2,
+                            fill: true,
+                            pointBackgroundColor: '#1E3A8A'
+                        },
+                        {
+                            label: 'v Teoretis (m/s)',
+                            data: vTeorData,
+                            borderColor: '#F59E0B',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            tension: 0.1,
+                            pointBackgroundColor: '#B45309'
+                        },
+                        {
+                            label: 'Titik Prediksi Aktif 🌟',
+                            data: trials.map((t, idx) => idx === trials.length - 1 ? activePredictSpeed : null),
+                            borderColor: '#EF4444',
+                            backgroundColor: '#F59E0B',
+                            borderWidth: 0,
+                            pointRadius: 8,
+                            pointHoverRadius: 10,
+                            pointStyle: 'star',
+                            showLine: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                boxWidth: 10,
+                                font: { size: 9, family: 'Inter' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toFixed(2) + ' m/s';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            suggestedMin: 300,
+                            suggestedMax: 380,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { font: { size: 9, family: 'Inter' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 9, family: 'Inter' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderLogTable() {
+            const tbody = document.getElementById('table-log-body');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            
+            if (experimentLogs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="p-4 text-center text-slate-400 italic">
+                            Belum ada data praktikum. Klik "Simpan Data Uji Aktif" atau isi secara manual.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            experimentLogs.forEach((log, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 text-center font-bold text-slate-500 border-r border-slate-100">${index + 1}</td>
+                    <td class="p-3 text-slate-600">${log.s.toFixed(2)} m</td>
+                    <td class="p-3 text-slate-600">${log.t.toFixed(1)} ms</td>
+                    <td class="p-3 font-extrabold text-brand-blue">${log.v_eksp.toFixed(2)} m/s</td>
+                    <td class="p-3 text-slate-600">${log.temp} °C</td>
+                    <td class="p-3 font-extrabold text-amber-700">${log.v_teor.toFixed(2)} m/s</td>
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full font-bold ${log.error > 5 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}">
+                            ${log.error.toFixed(2)}%
+                        </span>
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="deleteLog(${log.id})" class="text-rose-500 hover:text-rose-700 p-1 font-bold transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            setTimeout(triggerMathRenderer, 100);
+        }
+
+        function logCurrentExperimentData() {
+            let s = 5.0;
+            let t = 14.5;
+            let v_eksp = 0;
+            let temp = parseInt(document.getElementById('temp-slider').value) || 25;
+            let v_teor = 331.5 + (0.6 * temp);
+
+            if (currentSensorMode === 'single') {
+                s = 5.0;
+                t = (s / v_teor) * 1000;
+                v_eksp = v_teor + (Math.random() * 4 - 2); 
+            } else {
+                s = experimentDistance;
+                const speedText = document.getElementById('sync-exp-speed').textContent;
+                const timeText = document.getElementById('sync-exp-time').textContent;
+
+                if (speedText.includes('--') || speedText.includes('TAP')) {
+                    showCustomAlert("Belum ada pengukuran Gema-Sync (2 HP) yang berhasil. Lakukan tepukan terlebih dahulu!");
+                    return;
+                }
+
+                v_eksp = parseFloat(speedText);
+                const matchTime = timeText.match(/[\d.]+/);
+                t = matchTime ? parseFloat(matchTime[0]) : (s / v_eksp) * 1000;
+            }
+
+            const error = Math.abs((v_teor - v_eksp) / v_teor) * 100;
+
+            const newLog = {
+                id: Date.now(),
+                s: s,
+                t: t,
+                v_eksp: v_eksp,
+                temp: temp,
+                v_teor: v_teor,
+                error: error
+            };
+
+            experimentLogs.push(newLog);
+            renderLogTable();
+            calculateInstantPrediction(); // Updates regression model and charts
+            showCustomAlert("Berhasil menyimpan data uji aktif ke dalam tabel jurnal!");
+        }
+
+        function addManualLog() {
+            const s = parseFloat(document.getElementById('manual-dist').value) || 0;
+            const tMs = parseFloat(document.getElementById('manual-time').value) || 0;
+            const temp = parseFloat(document.getElementById('manual-temp').value) || 25;
+
+            if (s <= 0 || tMs <= 0) {
+                showCustomAlert("Jarak dan waktu pengujian harus lebih besar dari 0!");
+                return;
+            }
+
+            const tSecs = tMs / 1000;
+            const v_eksp = s / tSecs;
+            const v_teor = 331.5 + (0.6 * temp);
+            const error = Math.abs((v_teor - v_eksp) / v_teor) * 100;
+
+            const newLog = {
+                id: Date.now(),
+                s: s,
+                t: tMs,
+                v_eksp: v_eksp,
+                temp: temp,
+                v_teor: v_teor,
+                error: error
+            };
+
+            experimentLogs.push(newLog);
+            renderLogTable();
+            calculateInstantPrediction(); // Updates regression model and charts
+            showCustomAlert("Berhasil menambahkan data pengujian secara manual!");
+        }
+
+        function deleteLog(id) {
+            experimentLogs = experimentLogs.filter(log => log.id !== id);
+            renderLogTable();
+            calculateInstantPrediction(); // Updates regression model and charts
+        }
+
+        function clearExperimentLogs() {
+            experimentLogs = [];
+            renderLogTable();
+            calculateInstantPrediction(); // Updates regression model and charts
+            showCustomAlert("Jurnal pengujian berhasil dikosongkan!");
+        }
+
+        // --- SIMULASI LONGITUDINAL & WEB AUDIO API ---
+        let audioCtx = null;
+        let osc = null;
+        let gainNode = null;
+        let isAudioPlaying = false;
+        
+        let simCanvas = null;
+        let simCtx = null;
+        let simAnimationId = null;
+        let simParticles = [];
+        const numParticles = 400;
+        let simTime = 0;
+
+        function initSimulations() {
+            simCanvas = document.getElementById('simCanvas');
+            if (!simCanvas) return;
+            simCtx = simCanvas.getContext('2d');
+            
+            // Adjust canvas resolution dynamically
+            simCanvas.width = simCanvas.offsetWidth;
+            simCanvas.height = simCanvas.offsetHeight;
+            
+            // Generate neutral initial random positions
+            simParticles = [];
+            for (let i = 0; i < numParticles; i++) {
+                simParticles.push({
+                    x0: Math.random() * simCanvas.width,
+                    y: Math.random() * simCanvas.height,
+                    size: Math.random() * 1.5 + 1
+                });
+            }
+            
+            if (simAnimationId) cancelAnimationFrame(simAnimationId);
+            runSimLoop();
+        }
+
+        function runSimLoop() {
+            if (!simCanvas || !simCtx) return;
+            
+            simCtx.fillStyle = '#020617'; // slate-950
+            simCtx.fillRect(0, 0, simCanvas.width, simCanvas.height);
+            
+            const f = parseFloat(document.getElementById('sim-freq').value);
+            const lambdaScale = parseFloat(document.getElementById('sim-lambda').value);
+            
+            // Physics math
+            const speed = lambdaScale * f;
+            document.getElementById('lbl-sim-speed').textContent = `v = ${speed.toFixed(1)} m/s`;
+            
+            // Speed governs our visual movement multiplier
+            simTime += 0.05 * (speed / 340); 
+            
+            // Wave parameters
+            const waveLengthPx = lambdaScale * 120; // scale meters to screen pixels
+            const k = (2 * Math.PI) / waveLengthPx; // wave number
+            const omega = 2 * Math.PI * (f / 1000); // reduced angular frequency for eye visibility
+            const amplitude = 18; // particle displacement scale
+            
+            simParticles.forEach(p => {
+                // Longitudinal wave displacement equation: s(x, t) = s_m * cos(k * x - omega * t)
+                const displacement = amplitude * Math.cos(k * p.x0 - omega * simTime);
+                const currentX = p.x0 + displacement;
+                
+                // Wrap visual particles around screen borders
+                let wrappedX = currentX;
+                if (wrappedX < 0) wrappedX += simCanvas.width;
+                if (wrappedX > simCanvas.width) wrappedX -= simCanvas.width;
+                
+                // Yellow accent for moving compression clusters, white for normal/rarefactions
+                const isClustered = Math.abs(Math.cos(k * p.x0 - omega * simTime)) > 0.7;
+                simCtx.fillStyle = isClustered ? '#F59E0B' : '#FFFFFF';
+                
+                simCtx.beginPath();
+                simCtx.arc(wrappedX, p.y, p.size, 0, 2 * Math.PI);
+                simCtx.fill();
+            });
+            
+            simAnimationId = requestAnimationFrame(runSimLoop);
+        }
+
+        function updateSimulationParams() {
+            const f = document.getElementById('sim-freq').value;
+            const l = document.getElementById('sim-lambda').value;
+            
+            document.getElementById('lbl-sim-freq').textContent = `${f} Hz`;
+            document.getElementById('lbl-sim-lambda').textContent = `${l} m`;
+            
+            // Sync with Audio Node if playing
+            if (isAudioPlaying && osc) {
+                osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+            }
+        }
+
+        function toggleSimAudio() {
+            if (isAudioPlaying) {
+                stopAudio();
+            } else {
+                startAudio();
+            }
+        }
+
+        function startAudio() {
+            try {
+                const f = parseFloat(document.getElementById('sim-freq').value);
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                osc = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+                
+                // Keeping volume comfortable and low
+                gainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.start();
+                
+                isAudioPlaying = true;
+                const btn = document.getElementById('btn-audio-toggle');
+                btn.className = "w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95";
+                btn.innerHTML = `<i class="fa-solid fa-volume-xmark"></i> Matikan Frekuensi`;
+            } catch (err) {
+                showCustomAlert("Browser melarang audio otomatis. Coba lagi.");
+            }
+        }
+
+        function stopAudio() {
+            if (osc) {
+                try {
+                    osc.stop();
+                    osc.disconnect();
+                } catch(e) {}
+                osc = null;
+            }
+            if (audioCtx) {
+                try {
+                    audioCtx.close();
+                } catch(e) {}
+                audioCtx = null;
+            }
+            isAudioPlaying = false;
+            const btn = document.getElementById('btn-audio-toggle');
+            if (btn) {
+                btn.className = "w-full bg-brand-yellow hover:bg-yellow-500 text-brand-blue font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95";
+                btn.innerHTML = `<i class="fa-solid fa-volume-high"></i> Bunyikan Frekuensi`;
+            }
+        }
+
+        // --- INTERACTIVE WIZARD TUTORIAL ---
+        let currentTutStep = 1;
+        const totalTutSteps = 5;
+
+        const tutorialContent = {
+            1: {
+                title: "Langkah 1: Mengubah Tinggi Nada",
+                desc: "Geser slider Frekuensi (f) di bawah. Frekuensi tinggi membuat gelombang berdekatan (banyak kerapatan) dan menghasilkan suara melengking.",
+                targetId: "tut-ctrl-freq"
+            },
+            2: {
+                title: "Langkah 2: Mengubah Ukuran Gelombang",
+                desc: "Geser slider Panjang Gelombang (λ). Jarak antar pusat kerapatan udara akan memanjang atau memendek di layar kanan.",
+                targetId: "tut-ctrl-lambda"
+            },
+            3: {
+                title: "Langkah 3: Mendengar Frekuensi Riil",
+                desc: "Klik tombol kuning 'Bunyikan Frekuensi' untuk menghasilkan getaran audio asli yang keluar dari speaker HP kamu.",
+                targetId: "tut-ctrl-audio"
+            },
+            4: {
+                title: "Langkah 4: Mengamati Kerapatan Partikel",
+                desc: "Perhatikan bagian kuning pada kanvas di samping. Titik kuning rapat melambangkan puncak kompresi bertekanan tinggi saat bunyi melintas.",
+                targetId: "tut-ctrl-canvas"
+            },
+            5: {
+                title: "Langkah 5: Integrasi Dunia Nyata",
+                desc: "Praktikkan siulan nyata di tab Sensor untuk mencari frekuensinya. Lalu masukkan frekuensi nyata tersebut di sini untuk disimulasikan!",
+                targetId: "tutorial-wizard"
+            }
+        };
+
+        function showTutStep(step) {
+            currentTutStep = step;
+            document.getElementById('tut-step-num').textContent = step;
+            document.getElementById('tut-title').textContent = tutorialContent[step].title;
+            document.getElementById('tut-desc').textContent = tutorialContent[step].desc;
+            
+            // Clean active highlights
+            document.querySelectorAll('.tut-active').forEach(el => el.classList.remove('tut-active'));
+            
+            // Apply new highlight
+            const target = document.getElementById(tutorialContent[step].targetId);
+            if (target) {
+                target.classList.add('tut-active');
+            }
+            
+            // Enable/Disable step controls
+            document.getElementById('btn-tut-prev').disabled = (step === 1);
+            if (step === totalTutSteps) {
+                document.getElementById('btn-tut-next').innerHTML = `Selesai <i class="fa-solid fa-check ml-1"></i>`;
+            } else {
+                document.getElementById('btn-tut-next').innerHTML = `Lanjut`;
+            }
+            setTimeout(triggerMathRenderer, 50);
+        }
+
+        function nextTutStep() {
+            if (currentTutStep < totalTutSteps) {
+                showTutStep(currentTutStep + 1);
+            } else {
+                // Tutorial finishes
+                document.querySelectorAll('.tut-active').forEach(el => el.classList.remove('tut-active'));
+                showCustomAlert("Keren! Kamu sudah paham cara menggunakan simulator gelombang bunyi.");
+            }
+        }
+
+        function prevTutStep() {
+            if (currentTutStep > 1) {
+                showTutStep(currentTutStep - 1);
+            }
+        }
+
+        // --- SINGLE MIC & TEMPERATURE SENSOR LOGICS ---
+        let micStream = null;
+        let micAudioCtx = null;
+        let micAnalyser = null;
+        let micSource = null;
+        let isMicMonitoring = false;
+        
+        let sensorCanvas = null;
+        let sensorCtx = null;
+        let sensorAnimationId = null;
+
+        function updateTemperatureCalculation() {
+            const temp = document.getElementById('temp-slider').value;
+            document.getElementById('lbl-temp-val').textContent = `${temp} °C`;
+            const speed = 331.5 + (0.6 * temp);
+            document.getElementById('val-theor-speed').innerHTML = `${speed.toFixed(2)} <span class="text-xs font-bold">m/s</span>`;
+            document.querySelector('#val-theor-speed + p').textContent = `v = 331.5 + (0.6 * ${temp})`;
+            
+            calculateCurrentLambda(speed);
+        }
+
+        function calculateCurrentLambda(speedVal) {
+            const freqText = document.getElementById('lbl-dominant-freq').textContent;
+            const freqNum = parseFloat(freqText);
+            
+            const element = document.getElementById('lbl-calc-lambda');
+            if (isNaN(freqNum) || freqNum <= 0) {
+                element.textContent = `Est. Panjang Gelombang: --`;
+                return;
+            }
+            
+            const lambda = speedVal / freqNum;
+            element.innerHTML = `Est. Panjang Gelombang ($\\lambda$): $${lambda.toFixed(3)}\\text{ m}$ ($${(lambda*100).toFixed(1)}\\text{ cm}$)`;
+            setTimeout(triggerMathRenderer, 50);
+        }
+
+        function initSensorCanvases() {
+            sensorCanvas = document.getElementById('sensorCanvas');
+            if (!sensorCanvas) return;
+            sensorCtx = sensorCanvas.getContext('2d');
+            sensorCanvas.width = sensorCanvas.offsetWidth;
+            sensorCanvas.height = sensorCanvas.offsetHeight;
+            
+            drawStaticSensorGraph();
+        }
+
+        function drawStaticSensorGraph() {
+            if (!sensorCtx || !sensorCanvas) return;
+            sensorCtx.fillStyle = '#020617';
+            sensorCtx.fillRect(0, 0, sensorCanvas.width, sensorCanvas.height);
+            
+            // Draw baseline
+            sensorCtx.strokeStyle = '#3B82F6';
+            sensorCtx.lineWidth = 1.5;
+            sensorCtx.beginPath();
+            sensorCtx.moveTo(0, sensorCanvas.height / 2);
+            sensorCtx.lineTo(sensorCanvas.width, sensorCanvas.height / 2);
+            sensorCtx.stroke();
+        }
+
+        async function toggleMicrophone() {
+            if (isMicMonitoring) {
+                stopSensor();
+            } else {
+                await startSensor();
+            }
+        }
+
+        async function startSensor() {
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                
+                micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                micSource = micAudioCtx.createMediaStreamSource(micStream);
+                micAnalyser = micAudioCtx.createAnalyser();
+                micAnalyser.fftSize = 2048;
+                
+                micSource.connect(micAnalyser);
+                isMicMonitoring = true;
+                
+                document.getElementById('lbl-mic-status').textContent = "SENSOR AKTIF";
+                document.getElementById('lbl-mic-status').className = "bg-emerald-500 text-white px-2 py-0.5 rounded-full font-bold uppercase tracking-widest text-[8px]";
+                document.getElementById('btn-mic-toggle').className = "w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95";
+                document.getElementById('btn-mic-toggle').innerHTML = `<i class="fa-solid fa-microphone-slash"></i> Matikan Sensor`;
+                
+                runSensorLoop();
+            } catch (err) {
+                showCustomAlert("Gagal mengakses mikrofon. Harap berikan izin akses mikrofon pada browser Anda!");
+                console.error(err);
+            }
+        }
+
+        function stopSensor() {
+            if (sensorAnimationId) cancelAnimationFrame(sensorAnimationId);
+            
+            if (micSource) {
+                try { micSource.disconnect(); } catch(e) {}
+                micSource = null;
+            }
+            if (micAnalyser) {
+                micAnalyser = null;
+            }
+            if (micAudioCtx) {
+                try { micAudioCtx.close(); } catch(e) {}
+                micAudioCtx = null;
+            }
+            if (micStream) {
+                micStream.getTracks().forEach(track => track.stop());
+                micStream = null;
+            }
+            
+            isMicMonitoring = false;
+            
+            const lbl = document.getElementById('lbl-mic-status');
+            if (lbl) {
+                lbl.textContent = "Sensor Nonaktif";
+                lbl.className = "bg-brand-yellow/20 text-brand-yellow px-2 py-0.5 rounded-full font-bold uppercase tracking-widest text-[8px]";
+            }
+            const btn = document.getElementById('btn-mic-toggle');
+            if (btn) {
+                btn.className = "w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 active:scale-95";
+                btn.innerHTML = `<i class="fa-solid fa-microphone-lines"></i> Aktifkan Sensor Suara`;
+            }
+            
+            drawStaticSensorGraph();
+        }
+
+        function runSensorLoop() {
+            if (!isMicMonitoring || !micAnalyser || !sensorCanvas || !sensorCtx) return;
+            
+            sensorAnimationId = requestAnimationFrame(runSensorLoop);
+            
+            const bufferLength = micAnalyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            micAnalyser.getByteFrequencyData(dataArray);
+            
+            sensorCtx.fillStyle = '#020617';
+            sensorCtx.fillRect(0, 0, sensorCanvas.width, sensorCanvas.height);
+            
+            // Draw FFT bars
+            const barWidth = (sensorCanvas.width / bufferLength) * 2.5;
+            let barHeight;
+            let x = 0;
+            
+            let maxVal = -1;
+            let maxIndex = -1;
+            
+            for (let i = 0; i < bufferLength; i++) {
+                barHeight = dataArray[i];
+                
+                // Track frequency peaks
+                if (barHeight > maxVal && i > 5) { // ignore extreme low infrasonic noise
+                    maxVal = barHeight;
+                    maxIndex = i;
+                }
+                
+                sensorCtx.fillStyle = `rgb(59, 130, 246)`; // brand-lightblue
+                sensorCtx.fillRect(x, sensorCanvas.height - barHeight/2, barWidth, barHeight/2);
+                
+                x += barWidth + 1;
+            }
+            
+            // Calculate dominant frequency using Audio Context parameters
+            if (maxVal > 70 && maxIndex !== -1) {
+                const sampleRate = micAudioCtx.sampleRate;
+                const freq = maxIndex * sampleRate / micAnalyser.fftSize;
+                
+                if (freq >= 150 && freq <= 2500) { // filter human whistling spectrum range
+                    document.getElementById('lbl-dominant-freq').textContent = `${Math.round(freq)} Hz`;
+                    
+                    const temp = parseFloat(document.getElementById('temp-slider').value) || 25;
+                    const v_teor = 331.5 + (0.6 * temp);
+                    calculateCurrentLambda(v_teor);
+                }
+            }
+        }
+
+        // --- DUAL HP GEMA-SYNC (WIRELESS & NETWORK LOGICS) ---
+        let mqttClient = null;
+        let syncRole = 1; // 1: START, 2: FINISH
+        let isConnectedToSync = false;
+        let calibrationOffset = 0; // ms instrument latency
+        let experimentDistance = 5.0; // meters
+        
+        // Audio processing nodes for peak clap detection
+        let dualMicStream = null;
+        let dualMicCtx = null;
+        let dualMicSource = null;
+        let dualProcessor = null;
+        let isDualMonitorActive = false;
+        
+        let localTriggerTime = 0; // high precision performance timestamp
+        let isWaitingForClap = false;
+        let isCalibrating = false;
+
+        function setSyncRole(role) {
+            syncRole = role;
+            const btn1 = document.getElementById('btn-role-1');
+            const btn2 = document.getElementById('btn-role-2');
+            
+            if (role === 1) {
+                btn1.className = "py-2 rounded-lg font-bold transition border border-brand-blue bg-blue-50 text-brand-blue";
+                btn2.className = "py-2 rounded-lg font-bold transition border border-slate-200 bg-white text-slate-500 hover:bg-slate-50";
+            } else {
+                btn2.className = "py-2 rounded-lg font-bold transition border border-brand-blue bg-blue-50 text-brand-blue";
+                btn1.className = "py-2 rounded-lg font-bold transition border border-slate-200 bg-white text-slate-500 hover:bg-slate-50";
+            }
+        }
+
+        function updateSyncDistance() {
+            const dist = parseFloat(document.getElementById('sync-dist-slider').value);
+            document.getElementById('lbl-sync-dist').textContent = `${dist.toFixed(2)} meter`;
+            experimentDistance = dist;
+            
+            // Sync distance parameter wirelessly to the peer phone
+            if (isConnectedToSync && mqttClient) {
+                const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase() || 'DEFAULT_ROOM';
+                const payload = JSON.stringify({ type: 'distance', val: dist });
+                mqttClient.publish(`gema-sync/${roomId}`, payload);
+            }
+        }
+
+        function toggleSyncConnection() {
+            if (isConnectedToSync) {
+                disconnectFromSync();
+            } else {
+                connectToSync();
+            }
+        }
+
+        function connectToSync() {
+            const roomIdInput = document.getElementById('sync-room-id').value.trim().toUpperCase();
+            if (!roomIdInput) {
+                showCustomAlert("Silakan ketik Kode Ruang nirkabel terlebih dahulu!");
+                return;
+            }
+            
+            document.getElementById('btn-sync-connect').textContent = "Menghubungkan...";
+            document.getElementById('btn-sync-connect').disabled = true;
+            
+            // Standard public free WebSockets MQTT broker
+            const brokerUrl = "wss://test.mosquitto.org:8081"; 
+            
+            try {
+                mqttClient = mqtt.connect(brokerUrl);
+                
+                mqttClient.on('connect', () => {
+                    isConnectedToSync = true;
+                    document.getElementById('lbl-sync-status').textContent = "SINKRON";
+                    document.getElementById('lbl-sync-status').className = "bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-bold text-sm shadow-xs";
+                    document.getElementById('lbl-sync-network').textContent = `Terhubung ke Ruang: "${roomIdInput}". Siap memulai praktikum.`;
+                    
+                    document.getElementById('btn-sync-connect').textContent = "Putuskan";
+                    document.getElementById('btn-sync-connect').disabled = false;
+                    document.getElementById('btn-sync-connect').className = "bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-lg transition active:scale-95";
+                    
+                    document.getElementById('btn-sync-calibrate').disabled = false;
+                    document.getElementById('btn-sync-trigger').disabled = false;
+                    
+                    mqttClient.subscribe(`gema-sync/${roomIdInput}`);
+                    startDualMicMonitor();
+                });
+                
+                mqttClient.on('message', (topic, message) => {
+                    handleSyncMessage(JSON.parse(message.toString()));
+                });
+                
+                mqttClient.on('error', (err) => {
+                    console.error("MQTT Error: ", err);
+                    disconnectFromSync();
+                    showCustomAlert("Koneksi jaringan gagal. Pastikan HP terhubung ke Internet.");
+                });
+            } catch (e) {
+                console.error(e);
+                disconnectFromSync();
+            }
+        }
+
+        function disconnectFromSync() {
+            stopDualMicMonitor();
+            if (mqttClient) {
+                mqttClient.end();
+                mqttClient = null;
+            }
+            
+            isConnectedToSync = false;
+            document.getElementById('lbl-sync-status').textContent = "OFF";
+            document.getElementById('lbl-sync-status').className = "bg-slate-500 text-white px-3 py-1.5 rounded-xl font-bold text-sm";
+            document.getElementById('lbl-sync-network').textContent = "Sambungkan kedua HP ke server nirkabel untuk mulai praktikum.";
+            
+            document.getElementById('btn-sync-connect').textContent = "Hubungkan";
+            document.getElementById('btn-sync-connect').disabled = false;
+            document.getElementById('btn-sync-connect').className = "bg-brand-lightblue hover:bg-blue-600 text-white font-extrabold px-3 py-1.5 rounded-lg transition active:scale-95";
+            
+            document.getElementById('btn-sync-calibrate').disabled = true;
+            document.getElementById('btn-sync-trigger').disabled = true;
+        }
+
+        function handleSyncMessage(msg) {
+            const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase();
+            
+            if (msg.type === 'distance') {
+                document.getElementById('sync-dist-slider').value = msg.val;
+                document.getElementById('lbl-sync-dist').textContent = `${msg.val.toFixed(2)} meter`;
+                experimentDistance = msg.val;
+            }
+            
+            else if (msg.type === 'calibrate_init') {
+                // Peer requested zero distance calibration
+                isCalibrating = true;
+                isWaitingForClap = true;
+                document.getElementById('lbl-sync-latency').textContent = "BERSIAP TEPUK...";
+                document.getElementById('lbl-sync-latency').className = "text-amber-500 font-extrabold text-[9px] animate-pulse";
+            }
+            
+            else if (msg.type === 'calibrate_trigger') {
+                if (syncRole === 2 && isCalibrating && isWaitingForClap) {
+                    // We are HP 2, we receive HP 1's starting time
+                    const peerTime = msg.timestamp;
+                    isWaitingForClap = false;
+                    isCalibrating = false;
+                    
+                    // Trigger peak microphone listening to capture the sound arrive time
+                    captureClapLatency(peerTime);
+                }
+            }
+            
+            else if (msg.type === 'calibrate_result') {
+                calibrationOffset = msg.val;
+                document.getElementById('lbl-sync-latency').textContent = `${calibrationOffset.toFixed(1)} ms`;
+                document.getElementById('lbl-sync-latency').className = "text-emerald-600 font-extrabold text-xs";
+                isCalibrating = false;
+                isWaitingForClap = false;
+            }
+            
+            else if (msg.type === 'measure_init') {
+                isWaitingForClap = true;
+                isCalibrating = false;
+                document.getElementById('sync-exp-speed').textContent = "MENUNGGU TEPUKAN...";
+                document.getElementById('sync-exp-speed').className = "text-sm text-brand-yellow font-extrabold animate-pulse";
+            }
+            
+            else if (msg.type === 'measure_trigger') {
+                if (syncRole === 2 && isWaitingForClap) {
+                    // HP 2 gets starting physical click timestamp from HP 1
+                    const startTime = msg.timestamp;
+                    isWaitingForClap = false;
+                    captureClapSpeed(startTime);
+                }
+            }
+        }
+
+        // Active mic audio listener for sharp transient sound peak detection
+        async function startDualMicMonitor() {
+            try {
+                dualMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                dualMicCtx = new (window.AudioContext || window.webkitAudioContext)();
+                dualMicSource = dualMicCtx.createMediaStreamSource(dualMicStream);
+                
+                // ScriptProcessor to inspect samples
+                dualProcessor = dualMicCtx.createScriptProcessor(512, 1, 1);
+                
+                dualMicSource.connect(dualProcessor);
+                dualProcessor.connect(dualMicCtx.destination);
+                
+                isDualMonitorActive = true;
+                
+                dualProcessor.onaudioprocess = function(e) {
+                    if (!isDualMonitorActive) return;
+                    
+                    const inputBuffer = e.inputBuffer.getChannelData(0);
+                    let peak = 0;
+                    
+                    for (let i = 0; i < inputBuffer.length; i++) {
+                        const absVal = Math.abs(inputBuffer[i]);
+                        if (absVal > peak) peak = absVal;
+                    }
+                    
+                    // Strict threshold for transient clap detection
+                    if (peak > 0.45 && isWaitingForClap) {
+                        handleLocalSoundDetected();
+                    }
+                };
+            } catch(err) {
+                console.error(err);
+                showCustomAlert("Gagal mengakses mikrofon untuk sinkronisasi Gema-Sync.");
+            }
+        }
+
+        function stopDualMicMonitor() {
+            isDualMonitorActive = false;
+            isWaitingForClap = false;
+            isCalibrating = false;
+            
+            if (dualProcessor) {
+                try { dualProcessor.disconnect(); } catch(e) {}
+                dualProcessor = null;
+            }
+            if (dualMicSource) {
+                try { dualMicSource.disconnect(); } catch(e) {}
+                dualMicSource = null;
+            }
+            if (dualMicCtx) {
+                try { dualMicCtx.close(); } catch(e) {}
+                dualMicCtx = null;
+            }
+            if (dualMicStream) {
+                dualMicStream.getTracks().forEach(track => track.stop());
+                dualMicStream = null;
+            }
+        }
+
+        function handleLocalSoundDetected() {
+            isWaitingForClap = false;
+            const now = Date.now(); // network-grade standard timestamp in milliseconds
+            const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase();
+            
+            if (syncRole === 1) {
+                // HP 1 triggered the event
+                if (isCalibrating) {
+                    const payload = JSON.stringify({ type: 'calibrate_trigger', timestamp: now });
+                    mqttClient.publish(`gema-sync/${roomId}`, payload);
+                } else {
+                    const payload = JSON.stringify({ type: 'measure_trigger', timestamp: now });
+                    mqttClient.publish(`gema-sync/${roomId}`, payload);
+                }
+            }
+        }
+
+        function startSyncCalibration() {
+            if (!isConnectedToSync || !mqttClient) return;
+            const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase();
+            
+            isCalibrating = true;
+            isWaitingForClap = true;
+            
+            const payload = JSON.stringify({ type: 'calibrate_init' });
+            mqttClient.publish(`gema-sync/${roomId}`, payload);
+        }
+
+        function captureClapLatency(peerStartTime) {
+            // HP 2 waits for the sound to travel (adjacent, 0 meters)
+            isWaitingForClap = true;
+            
+            // Temporary hook for immediate detection
+            const oldProcess = dualProcessor.onaudioprocess;
+            dualProcessor.onaudioprocess = function(e) {
+                const inputBuffer = e.inputBuffer.getChannelData(0);
+                let peak = 0;
+                for (let i = 0; i < inputBuffer.length; i++) {
+                    const val = Math.abs(inputBuffer[i]);
+                    if (val > peak) peak = val;
+                }
+                
+                if (peak > 0.45 && isWaitingForClap) {
+                    isWaitingForClap = false;
+                    const stopTime = Date.now();
+                    const rawDiff = stopTime - peerStartTime;
+                    
+                    // Restore original processor function
+                    dualProcessor.onaudioprocess = oldProcess;
+                    
+                    // Send calculated device latency back
+                    const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase();
+                    const payload = JSON.stringify({ type: 'calibrate_result', val: rawDiff });
+                    mqttClient.publish(`gema-sync/${roomId}`, payload);
+                }
+            };
+        }
+
+        function startSyncMeasurement() {
+            if (!isConnectedToSync || !mqttClient) return;
+            const roomId = document.getElementById('sync-room-id').value.trim().toUpperCase();
+            
+            isWaitingForClap = true;
+            isCalibrating = false;
+            
+            const payload = JSON.stringify({ type: 'measure_init' });
+            mqttClient.publish(`gema-sync/${roomId}`, payload);
+        }
+
+        function captureClapSpeed(startTime) {
+            isWaitingForClap = true;
+            
+            const oldProcess = dualProcessor.onaudioprocess;
+            dualProcessor.onaudioprocess = function(e) {
+                const inputBuffer = e.inputBuffer.getChannelData(0);
+                let peak = 0;
+                for (let i = 0; i < inputBuffer.length; i++) {
+                    const val = Math.abs(inputBuffer[i]);
+                    if (val > peak) peak = val;
+                }
+                
+                if (peak > 0.45 && isWaitingForClap) {
+                    isWaitingForClap = false;
+                    const stopTime = Date.now();
+                    
+                    dualProcessor.onaudioprocess = oldProcess;
+                    
+                    // Subtract instrument latency calibration offset
+                    const netTravelTimeMs = (stopTime - startTime) - calibrationOffset;
+                    
+                    if (netTravelTimeMs <= 0) {
+                        document.getElementById('sync-exp-speed').textContent = "COBA LAGI";
+                        document.getElementById('sync-exp-speed').className = "text-sm text-rose-500 font-extrabold";
+                        return;
+                    }
+                    
+                    const timeSeconds = netTravelTimeMs / 1000;
+                    const velocity = experimentDistance / timeSeconds;
+                    
+                    // Populate UI
+                    document.getElementById('sync-exp-speed').innerHTML = `${velocity.toFixed(2)} <span class="text-xs text-white">m/s</span>`;
+                    document.getElementById('sync-exp-speed').className = "text-xl font-black text-brand-yellow font-mono";
+                    document.getElementById('sync-exp-time').textContent = `Waktu Tempuh: ${netTravelTimeMs.toFixed(1)} ms (Jarak: ${experimentDistance.toFixed(2)}m)`;
+                }
+            };
+        }
+
+        // --- KUIS EVALUASI INTERAKTIF ---
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let selectedOptionIndex = null;
+
+        const quizData = [
+            {
+                question: "Gelombang bunyi tidak dapat merambat melalui salah satu medium berikut, yaitu...",
+                options: [
+                    "Besi cor tebal",
+                    "Air danau yang jernih",
+                    "Ruang hampa udara (vakum)",
+                    "Gas nitrogen hangat"
+                ],
+                answer: 2,
+                explain: "Benar! Bunyi tergolong gelombang mekanik yang mutlak membutuhkan partikel medium untuk merambat. Di luar angkasa/ruang vakum, tidak ada partikel sama sekali, sehingga bunyi tidak terdengar."
+            },
+            {
+                question: "Jika suhu udara di pegunungan meningkat dari 15°C menjadi 30°C, maka cepat rambat bunyi di udara tersebut akan...",
+                options: [
+                    "Menurun karena massa molekul gas merapat",
+                    "Meningkat karena molekul gas bergerak lebih aktif",
+                    "Tetap stabil karena tidak dipengaruhi suhu",
+                    "Menurun lalu meningkat secara fluktuatif"
+                ],
+                answer: 1,
+                explain: "Tepat sekali! Persamaan termodinamika menunjukkan v = 331.5 + 0.6T. Suhu yang lebih tinggi membuat partikel gas aktif bertumbukan, mempercepat transmisi energi bunyi."
+            },
+            {
+                question: "Sebuah sirine kapal mengeluarkan bunyi dengan panjang gelombang 0,5 meter. Jika cepat rambat bunyi saat itu 340 m/s, berapakah frekuensi bunyinya?",
+                options: [
+                    "170 Hz",
+                    "340 Hz",
+                    "680 Hz",
+                    "120 Hz"
+                ],
+                answer: 2,
+                explain: "Tepat! Menggunakan f = v / λ. f = 340 / 0.5 = 680 Hz."
+            },
+            {
+                question: "Metode gema sonar memancarkan bunyi ke dasar laut dan menerima pantulannya kembali dalam waktu 4 detik. Jika kecepatan rambat bunyi di air laut 1500 m/s, kedalaman laut adalah...",
+                options: [
+                    "6000 meter",
+                    "3000 meter",
+                    "1500 meter",
+                    "750 meter"
+                ],
+                answer: 1,
+                explain: "Benar! Karena bunyi menempuh perjalanan bolak-balik, rumusnya s = (v * t) / 2. s = (1500 * 4) / 2 = 3000 meter."
+            },
+            {
+                question: "Visualisasi gelombang longitudinal yang merambat di udara digambarkan dengan adanya...",
+                options: [
+                    "Gunung dan lembah gelombang",
+                    "Kerapatan dan renggangan partikel",
+                    "Medan magnet dan medan listrik",
+                    "Sudut polarisasi tegak lurus"
+                ],
+                answer: 1,
+                explain: "Benar! Gelombang longitudinal merambat searah getarannya, membentuk pola berkala daerah bertekanan tinggi (kerapatan) dan bertekanan rendah (renggangan)."
+            }
+        ];
+
+        function startQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            document.getElementById('quiz-intro').classList.add('hidden');
+            document.getElementById('quiz-playground').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            showQuizQuestion();
+        }
+
+        function showQuizQuestion() {
+            const data = quizData[currentQuizIndex];
+            selectedOptionIndex = null;
+            
+            document.getElementById('lbl-quiz-step').textContent = `Soal ${currentQuizIndex + 1} Dari ${quizData.length}`;
+            document.getElementById('lbl-quiz-score').textContent = `Skor: ${quizScore}`;
+            document.getElementById('quiz-question').textContent = data.question;
+            
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+            
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 transition active:scale-[0.99] flex items-start gap-2.5";
+                btn.innerHTML = `
+                    <span class="bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md text-[9px] uppercase">${String.fromCharCode(65 + idx)}</span>
+                    <span class="flex-1">${opt}</span>
+                `;
+                btn.onclick = () => selectQuizOption(idx);
+                optionsContainer.appendChild(btn);
+            });
+            
+            document.getElementById('quiz-explanation-box').classList.add('hidden');
+            document.getElementById('btn-quiz-next').disabled = true;
+        }
+
+        function selectQuizOption(idx) {
+            if (selectedOptionIndex !== null) return; // Prevent picking multiple answers
+            
+            selectedOptionIndex = idx;
+            const data = quizData[currentQuizIndex];
+            const buttons = document.getElementById('quiz-options').children;
+            
+            const isCorrect = (idx === data.answer);
+            if (isCorrect) {
+                quizScore += 20;
+                buttons[idx].className = "w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-800 text-xs font-bold transition flex items-start gap-2.5";
+            } else {
+                buttons[idx].className = "w-full text-left p-3.5 rounded-xl border-2 border-rose-500 bg-rose-50/50 text-rose-800 text-xs font-bold transition flex items-start gap-2.5";
+                buttons[data.answer].className = "w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-800 text-xs font-bold transition flex items-start gap-2.5";
+            }
+            
+            // Show Feedback explanation
+            const expBox = document.getElementById('quiz-explanation-box');
+            expBox.className = isCorrect ? "p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] leading-relaxed" : "p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-[11px] leading-relaxed";
+            expBox.innerHTML = `<strong>${isCorrect ? 'BENAR!' : 'SALAH!'}</strong> ${data.explain}`;
+            expBox.classList.remove('hidden');
+            
+            document.getElementById('btn-quiz-next').disabled = false;
+        }
+
+        function nextQuizStep() {
+            if (currentQuizIndex < quizData.length - 1) {
+                currentQuizIndex++;
+                showQuizQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('quiz-playground').classList.add('hidden');
+            const resultBox = document.getElementById('quiz-result');
+            resultBox.classList.remove('hidden');
+            
+            document.getElementById('result-score').innerHTML = `${quizScore}<span class="text-xs text-slate-400 font-normal">/100</span>`;
+            
+            const icon = document.getElementById('result-icon');
+            const greet = document.getElementById('result-greeting');
+            const msg = document.getElementById('result-message');
+            
+            if (quizScore >= 70) {
+                icon.className = "bg-emerald-500 text-white p-5 rounded-2xl text-2xl font-black inline-block shadow-md";
+                icon.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
+                greet.textContent = "Luar Biasa! Kamu Lulus";
+                greet.className = "text-xl font-black text-emerald-600";
+                msg.textContent = "Selamat, kamu menguasai materi cepat rambat gelombang bunyi dengan sangat baik.";
+            } else {
+                icon.className = "bg-amber-500 text-brand-blue p-5 rounded-2xl text-2xl font-black inline-block shadow-md";
+                icon.innerHTML = `<i class="fa-solid fa-rotate"></i>`;
+                greet.textContent = "Ayo Belajar Lagi!";
+                greet.className = "text-xl font-black text-amber-600";
+                msg.textContent = "Jangan berkecil hati. Bacalah kembali materi, coba simulasi gerakannya, dan ulangi kuis ini.";
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // --- APPLICATION ONLOAD ENTRY ---
+        window.onload = function() {
+            renderCalcInputs();
+            calculatePhysics();
+            
+            // Default load chart state on start
+            setTimeout(() => {
+                initAnalysisChart();
+                calculateInstantPrediction(); // Generate initial prediction state
+                triggerMathRenderer();
+            }, 200);
+        }
+    </script>
+</body>
+</html>
